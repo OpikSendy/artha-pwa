@@ -108,9 +108,9 @@ Dokumen ini menjadi panduan eksekusi bertahap (*milestone-by-milestone*) untuk m
 - [x] Perbarui dan tambah unit test di `src/services/__tests__/finance.test.ts` untuk skenario Saldo Awal -> Transfer antar dompet/tabungan -> Pengeluaran berkurang serentak.
 
 ### 8B — Context-Focused Action Sheets (`Single-Purpose Modal Engine`)
-- [ ] Perluas state modal di `AppShell.tsx` dengan `showModeSwitcher`, `allowedModes`, `lockedSourcePocketId`, `lockedTargetPocketId`, dan `sheetTitle`.
-- [ ] Refactor `TransactionFormSheet.tsx`, `TransferFlowSheet.tsx`, dan `DebtFormSheet.tsx` agar menyembunyikan 4-tab switcher saat dibuka dari konteks spesifik, dan hanya menampilkannya saat dibuka dari **Center FAB (`+`)**.
-- [ ] Tambahkan mode fokus **`Top Up Dompet`** (`Pindah dari Dompet Lain` vs `Pemasukan Baru`), **`Isi Tabungan`** (tujuan terkunci), **`Tarik Dana`** (sumber tabungan terkunci), **`Pakai Dompet`** (pengeluaran terkunci ke dompet), dan **`Catat Utang/Piutang`** (tanpa tab lain).
+- [x] Perluas state modal di `AppShell.tsx` dengan `showModeSwitcher`, `allowedModes`, `lockedSourcePocketId`, `lockedTargetPocketId`, dan `sheetTitle`.
+- [x] Refactor `TransactionFormSheet.tsx`, `TransferFlowSheet.tsx`, dan `DebtFormSheet.tsx` agar menyembunyikan 4-tab switcher saat dibuka dari konteks spesifik, dan hanya menampilkannya saat dibuka dari **Center FAB (`+`)**.
+- [x] Tambahkan mode fokus **`Top Up Dompet`** (`Pindah dari Dompet Lain` vs `Pemasukan Baru`), **`Isi Tabungan`** (tujuan terkunci), **`Tarik Dana`** (sumber tabungan terkunci), **`Pakai Dompet`** (pengeluaran terkunci ke dompet), dan **`Catat Utang/Piutang`** (tanpa tab lain).
 
 ### 8C — Upgrade 4 Pilar UI (`Beranda`, `Tabungan`, `Laporan`, `Akun`) & Verifikasi Visual
 - [ ] **Beranda (`HomeView.tsx`)**: Tambahkan widget **`Sebaran Uang Saat Ini`** dan perbarui kartu bulanan agar menampilkan `Saldo Awal`, `Masuk`, `Keluar`, dan `Sisa Bulan Ini` secara jujur.

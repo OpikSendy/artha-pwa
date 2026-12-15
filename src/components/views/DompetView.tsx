@@ -9,7 +9,7 @@ import { arthaKeys, invalidateArthaQueries } from "@/lib/query";
 import { navigateArtha } from "@/lib/navigation";
 import { formatRupiah } from "@/utils/currency";
 import { BottomSheet } from "@/components/ui/BottomSheet";
-import { openArthaTransferTo } from "@/components/navigation/AppShell";
+import { openArthaContextSheet } from "@/components/navigation/AppShell";
 
 const WALLET_PRESETS = ["ShopeePay", "GoPay", "OVO", "DANA", "Bank BCA", "Mandiri"];
 
@@ -105,14 +105,41 @@ export function DompetView() {
                 </div>
               </div>
 
-              <button
-                type="button"
-                onClick={() => openArthaTransferTo(w.id)}
-                className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-[#C9A25D]/80 bg-[#F3EAD8]/60 px-3.5 text-xs font-bold text-[#574C43]"
-              >
-                <ArrowLeftRight className="size-3.5" strokeWidth={1.75} aria-hidden="true" />
-                Top Up
-              </button>
+              <div className="flex shrink-0 items-center gap-1.5">
+                <button
+                  type="button"
+                  data-testid="wallet-topup-btn"
+                  onClick={() =>
+                    openArthaContextSheet({
+                      mode: "TRANSFER",
+                      showModeSwitcher: false,
+                      transferKind: "TOP_UP_WALLET",
+                      lockedTargetPocketId: w.id,
+                      sheetTitle: `Top Up · ${w.name}`,
+                    })
+                  }
+                  className="inline-flex min-h-11 items-center gap-1 rounded-xl border border-[#C9A25D]/80 bg-[#F3EAD8]/60 px-3 text-xs font-bold text-[#574C43]"
+                >
+                  <ArrowLeftRight className="size-3.5" strokeWidth={1.75} aria-hidden="true" />
+                  Top Up
+                </button>
+                <button
+                  type="button"
+                  data-testid="wallet-spend-btn"
+                  onClick={() =>
+                    openArthaContextSheet({
+                      mode: "EXPENSE",
+                      showModeSwitcher: false,
+                      lockedSourcePocketId: w.id,
+                      sheetTitle: `Pakai · ${w.name}`,
+                    })
+                  }
+                  disabled={w.balance <= 0}
+                  className="inline-flex min-h-11 items-center rounded-xl border border-[#E2D7C5] bg-[#FFFDF9] px-3 text-xs font-bold text-[#574C43] disabled:opacity-50"
+                >
+                  Pakai
+                </button>
+              </div>
             </article>
           );
         })}

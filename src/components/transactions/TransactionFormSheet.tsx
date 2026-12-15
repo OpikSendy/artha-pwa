@@ -61,6 +61,10 @@ const INCOME_CATEGORIES: { id: string; label: string; Icon: LucideIcon }[] = [
 interface TransactionFormSheetProps {
   mode: "EXPENSE" | "INCOME" | null;
   editingTx?: Transaction | null;
+  showModeSwitcher?: boolean;
+  allowedModes?: Exclude<SheetMode, null>[];
+  lockedPocketId?: string | null;
+  sheetTitle?: string;
   onClose: () => void;
   onSwitchMode: (mode: Exclude<SheetMode, null>) => void;
 }
@@ -68,6 +72,10 @@ interface TransactionFormSheetProps {
 export function TransactionFormSheet({
   mode,
   editingTx,
+  showModeSwitcher = true,
+  allowedModes = ["EXPENSE", "INCOME", "TRANSFER", "DEBT"],
+  lockedPocketId = null,
+  sheetTitle,
   onClose,
   onSwitchMode,
 }: TransactionFormSheetProps) {
@@ -113,6 +121,10 @@ export function TransactionFormSheet({
 
   useEffect(() => {
     if (!pockets.length) return;
+    if (lockedPocketId && pockets.some((p) => p.id === lockedPocketId)) {
+      setPocketId(lockedPocketId);
+      return;
+    }
     if (!pocketId || !pockets.some((p) => p.id === pocketId)) {
       const preferred =
         pockets.find((p) => p.isDefault) ??
@@ -120,7 +132,7 @@ export function TransactionFormSheet({
         pockets[0];
       setPocketId(preferred.id);
     }
-  }, [pockets, pocketId]);
+  }, [pockets, pocketId, lockedPocketId]);
 
   if (!open || !mode) return null;
 
@@ -198,7 +210,7 @@ export function TransactionFormSheet({
             <ArrowLeft className="size-5" strokeWidth={1.75} aria-hidden="true" />
           </button>
           <h2 className="text-base font-bold tracking-[-0.01em] text-[#FFFDF9]">
-            {editingTx ? "Edit Transaksi" : "Catat Transaksi"}
+            {editingTx ? "Edit Transaksi" : sheetTitle || "Catat Transaksi"}
           </h2>
         </header>
 
@@ -207,8 +219,13 @@ export function TransactionFormSheet({
           onSubmit={handleSubmit}
           className="safe-bottom flex-1 space-y-4 overflow-y-auto px-4 pt-4 pb-6"
         >
-          {!editingTx ? (
-            <div className="grid grid-cols-4 gap-1 rounded-full border border-[#D4B886] bg-[#EFE8DC] p-1">
+          {!editingTx && showModeSwitcher ? (
+            <div
+              data-testid="mode-switcher"
+              className={`grid gap-1 rounded-full border border-[#D4B886] bg-[#EFE8DC] p-1 ${
+                allowedModes.length === 2 ? "grid-cols-2" : "grid-cols-4"
+              }`}
+            >
               {(
                 [
                   { id: "EXPENSE", label: "Pengeluaran", testId: "mode-tab-expense" },
@@ -216,24 +233,26 @@ export function TransactionFormSheet({
                   { id: "TRANSFER", label: "Transfer", testId: "mode-tab-transfer" },
                   { id: "DEBT", label: "Utang", testId: "mode-tab-debt" },
                 ] as const
-              ).map((tab) => {
-                const active = tab.id === mode;
-                return (
-                  <button
-                    key={tab.id}
-                    type="button"
-                    data-testid={tab.testId}
-                    onClick={() => onSwitchMode(tab.id)}
-                    className={`min-h-11 rounded-full text-xs font-bold transition-colors ${
-                      active
-                        ? "bg-[#3B2516] text-[#FFFDF9]"
-                        : "text-[#574C43]"
-                    }`}
-                  >
-                    {tab.label}
-                  </button>
-                );
-              })}
+              )
+                .filter((tab) => allowedModes.includes(tab.id))
+                .map((tab) => {
+                  const active = tab.id === mode;
+                  return (
+                    <button
+                      key={tab.id}
+                      type="button"
+                      data-testid={tab.testId}
+                      onClick={() => onSwitchMode(tab.id)}
+                      className={`min-h-11 rounded-full text-xs font-bold transition-colors ${
+                        active
+                          ? "bg-[#3B2516] text-[#FFFDF9]"
+                          : "text-[#574C43]"
+                      }`}
+                    >
+                      {tab.label}
+                    </button>
+                  );
+                })}
             </div>
           ) : null}
 
@@ -308,25 +327,39 @@ export function TransactionFormSheet({
             <label className="mb-1.5 block text-xs font-semibold text-[#574C43]">
               {mode === "INCOME" ? "Masuk ke Dompet / Kantong" : "Ambil dari Dompet / Kantong"}
             </label>
-            <div data-testid="pocket-select" className="-mx-4 flex gap-2.5 overflow-x-auto px-4 py-2">
-              {pockets.map((p) => {
-                const selected = p.id === pocketId;
-                return (
-                  <button
-                    key={p.id}
-                    type="button"
-                    onClick={() => setPocketId(p.id)}
-                    className={`min-h-11 shrink-0 rounded-xl border px-3.5 text-xs font-semibold transition-colors ${
-                      selected
-                        ? "border-[#8C6223] bg-[#8C6223] text-[#FFFDF9]"
-                        : "border-[#E2D7C5] bg-[#FFFDF9] text-[#574C43]"
-                    }`}
-                  >
-                    {p.name} ({formatRupiah(p.balance)})
-                  </button>
-                );
-              })}
-            </div>
+            {lockedPocketId ? (
+              <div
+                data-testid="locked-pocket-card"
+                className="flex items-center justify-between rounded-xl border border-[#C9A25D] bg-[#FFFDF9] px-3.5 py-3"
+              >
+                <span className="text-sm font-bold text-[#1F1915]">
+                  {pockets.find((p) => p.id === lockedPocketId)?.name ?? "Dompet"}
+                </span>
+                <span className="text-xs font-semibold text-[#5A391E] tabular-nums">
+                  Saldo {formatRupiah(pockets.find((p) => p.id === lockedPocketId)?.balance ?? 0)}
+                </span>
+              </div>
+            ) : (
+              <div data-testid="pocket-select" className="-mx-4 flex gap-2.5 overflow-x-auto px-4 py-2">
+                {pockets.map((p) => {
+                  const selected = p.id === pocketId;
+                  return (
+                    <button
+                      key={p.id}
+                      type="button"
+                      onClick={() => setPocketId(p.id)}
+                      className={`min-h-11 shrink-0 rounded-xl border px-3.5 text-xs font-semibold transition-colors ${
+                        selected
+                          ? "border-[#8C6223] bg-[#8C6223] text-[#FFFDF9]"
+                          : "border-[#E2D7C5] bg-[#FFFDF9] text-[#574C43]"
+                      }`}
+                    >
+                      {p.name} ({formatRupiah(p.balance)})
+                    </button>
+                  );
+                })}
+              </div>
+            )}
           </div>
 
           <div className="space-y-3">

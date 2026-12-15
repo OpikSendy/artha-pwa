@@ -18,7 +18,7 @@ import { arthaKeys, invalidateArthaQueries } from "@/lib/query";
 import { navigateArtha } from "@/lib/navigation";
 import { formatRupiah, parseRupiahInput } from "@/utils/currency";
 import { BottomSheet } from "@/components/ui/BottomSheet";
-import { openArthaTransferTo } from "@/components/navigation/AppShell";
+import { openArthaContextSheet } from "@/components/navigation/AppShell";
 
 const ICON_OPTIONS = [
   { id: "piggy", label: "Target", Icon: PiggyBank },
@@ -180,21 +180,46 @@ export function KantongView() {
               <div className="mt-3 flex items-center gap-2 pt-1">
                 <button
                   type="button"
-                  onClick={() => openArthaTransferTo(pocket.id)}
+                  data-testid="pocket-topup-btn"
+                  onClick={() =>
+                    openArthaContextSheet({
+                      mode: "TRANSFER",
+                      showModeSwitcher: false,
+                      transferKind: "FILL_SAVINGS",
+                      lockedTargetPocketId: pocket.id,
+                      sheetTitle: `Isi Tabungan · ${pocket.name}`,
+                    })
+                  }
                   disabled={pockets.length < 2}
                   className="inline-flex min-h-11 flex-1 items-center justify-center gap-1.5 rounded-xl border border-[#C9A25D]/70 bg-[#F3EAD8]/50 px-3 text-xs font-semibold text-[#574C43] disabled:opacity-50"
                 >
                   <ArrowLeftRight className="size-3.5" strokeWidth={1.75} aria-hidden="true" />
-                  Isi / Pindah
+                  Isi Tabungan
+                </button>
+                <button
+                  type="button"
+                  data-testid="pocket-withdraw-btn"
+                  onClick={() =>
+                    openArthaContextSheet({
+                      mode: "TRANSFER",
+                      showModeSwitcher: false,
+                      transferKind: "WITHDRAW_SAVINGS",
+                      lockedSourcePocketId: pocket.id,
+                      sheetTitle: `Tarik Dana · ${pocket.name}`,
+                    })
+                  }
+                  disabled={pocket.balance <= 0 || pockets.length < 2}
+                  className="inline-flex min-h-11 items-center justify-center rounded-xl border border-[#E2D7C5] bg-[#FFFDF9] px-3 text-xs font-semibold text-[#574C43] disabled:opacity-50"
+                >
+                  Tarik
                 </button>
                 <button
                   type="button"
                   onClick={() => openEdit(pocket)}
                   aria-label={`Edit kantong ${pocket.name}`}
-                  className="inline-flex min-h-11 min-w-11 items-center justify-center gap-1.5 rounded-xl border border-[#E2D7C5] bg-[#FFFDF9] px-3 text-xs font-semibold text-[#574C43]"
+                  className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-xl border border-[#E2D7C5] bg-[#FFFDF9] px-2.5 text-xs font-semibold text-[#574C43]"
                 >
                   <Pencil className="size-3.5" strokeWidth={1.75} aria-hidden="true" />
-                  Edit
                 </button>
               </div>
             </article>

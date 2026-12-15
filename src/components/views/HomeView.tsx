@@ -27,7 +27,7 @@ import { navigateArtha } from "@/lib/navigation";
 import { formatRupiah } from "@/utils/currency";
 import { formatMonthYearLabel, toDateKey } from "@/utils/date";
 import { MonthlyDetailSheet } from "@/components/dashboard/MonthlyDetailSheet";
-import { openArthaEditTx, openArthaSheet } from "@/components/navigation/AppShell";
+import { openArthaContextSheet, openArthaEditTx } from "@/components/navigation/AppShell";
 
 export function HomeView() {
   const [hidden, setHidden] = useState(false);
@@ -138,7 +138,14 @@ export function HomeView() {
         <button
           type="button"
           data-testid="hub-catat"
-          onClick={() => openArthaSheet("EXPENSE")}
+          onClick={() =>
+            openArthaContextSheet({
+              mode: "EXPENSE",
+              showModeSwitcher: true,
+              allowedModes: ["EXPENSE", "INCOME"],
+              sheetTitle: "Catat Arus Kas",
+            })
+          }
           className="flex min-h-[74px] flex-col items-center justify-center gap-1.5 rounded-2xl border border-[#E2D7C5] bg-[#FFFDF9] px-1 py-2.5 transition-transform active:scale-95"
         >
           <span className="flex size-8 items-center justify-center rounded-xl bg-[#EFE8DC] text-[#8C6223]">
@@ -186,7 +193,14 @@ export function HomeView() {
         <button
           type="button"
           data-testid="hub-transfer"
-          onClick={() => openArthaSheet("TRANSFER")}
+          onClick={() =>
+            openArthaContextSheet({
+              mode: "TRANSFER",
+              showModeSwitcher: false,
+              transferKind: "GENERAL",
+              sheetTitle: "Transfer Antar Kantong",
+            })
+          }
           className="flex min-h-[74px] flex-col items-center justify-center gap-1.5 rounded-2xl border border-[#E2D7C5] bg-[#FFFDF9] px-1 py-2.5 transition-transform active:scale-95"
         >
           <span className="flex size-8 items-center justify-center rounded-xl bg-[#EFE8DC] text-[#8C6223]">

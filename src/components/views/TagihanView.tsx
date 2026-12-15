@@ -9,7 +9,7 @@ import { arthaKeys, invalidateArthaQueries } from "@/lib/query";
 import { formatRupiah, parseRupiahInput } from "@/utils/currency";
 import { toDateKey } from "@/utils/date";
 import { BottomSheet } from "@/components/ui/BottomSheet";
-import { openArthaSheet } from "@/components/navigation/AppShell";
+import { openArthaContextSheet } from "@/components/navigation/AppShell";
 
 export function TagihanView() {
   const { data: debts = [] } = useQuery({
@@ -178,7 +178,14 @@ export function TagihanView() {
 
       <button
         type="button"
-        onClick={() => openArthaSheet("DEBT")}
+        data-testid="add-debt-btn"
+        onClick={() =>
+          openArthaContextSheet({
+            mode: "DEBT",
+            showModeSwitcher: false,
+            sheetTitle: "Catat Utang / Piutang",
+          })
+        }
         className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-2xl border border-[#C9A25D] bg-[#F3EAD8]/60 text-sm font-bold text-[#574C43] active:scale-[0.98]"
       >
         <Plus className="size-4" strokeWidth={2} aria-hidden="true" />

@@ -18,11 +18,19 @@ const QUICK_CHIPS = [
 
 interface DebtFormSheetProps {
   open: boolean;
+  showModeSwitcher?: boolean;
+  sheetTitle?: string;
   onClose: () => void;
   onSwitchMode: (mode: Exclude<SheetMode, null>) => void;
 }
 
-export function DebtFormSheet({ open, onClose, onSwitchMode }: DebtFormSheetProps) {
+export function DebtFormSheet({
+  open,
+  showModeSwitcher = true,
+  sheetTitle,
+  onClose,
+  onSwitchMode,
+}: DebtFormSheetProps) {
   const { data: pockets = [] } = useQuery({
     queryKey: arthaKeys.pockets,
     queryFn: () => db.pockets.orderBy("sortOrder").toArray(),
@@ -119,7 +127,7 @@ export function DebtFormSheet({ open, onClose, onSwitchMode }: DebtFormSheetProp
             <ArrowLeft className="size-5" strokeWidth={1.75} aria-hidden="true" />
           </button>
           <h2 className="text-base font-bold tracking-[-0.01em] text-[#FFFDF9]">
-            Catat Utang / Piutang
+            {sheetTitle || "Catat Utang / Piutang"}
           </h2>
         </header>
 
@@ -129,29 +137,34 @@ export function DebtFormSheet({ open, onClose, onSwitchMode }: DebtFormSheetProp
           onSubmit={handleSubmit}
           className="safe-bottom flex-1 space-y-4 overflow-y-auto px-4 pt-4 pb-6"
         >
-          <div className="grid grid-cols-4 gap-1 rounded-full border border-[#D4B886] bg-[#EFE8DC] p-1">
-            {(
-              [
-                { id: "EXPENSE", label: "Pengeluaran" },
-                { id: "INCOME", label: "Pemasukan" },
-                { id: "TRANSFER", label: "Transfer" },
-                { id: "DEBT", label: "Utang" },
-              ] as const
-            ).map((tab) => (
-              <button
-                key={tab.id}
-                type="button"
-                onClick={() => onSwitchMode(tab.id)}
-                className={`min-h-11 rounded-full text-xs font-bold transition-colors ${
-                  tab.id === "DEBT"
-                    ? "bg-[#3B2516] text-[#FFFDF9]"
-                    : "text-[#574C43]"
-                }`}
-              >
-                {tab.label}
-              </button>
-            ))}
-          </div>
+          {showModeSwitcher ? (
+            <div
+              data-testid="mode-switcher"
+              className="grid grid-cols-4 gap-1 rounded-full border border-[#D4B886] bg-[#EFE8DC] p-1"
+            >
+              {(
+                [
+                  { id: "EXPENSE", label: "Pengeluaran" },
+                  { id: "INCOME", label: "Pemasukan" },
+                  { id: "TRANSFER", label: "Transfer" },
+                  { id: "DEBT", label: "Utang" },
+                ] as const
+              ).map((tab) => (
+                <button
+                  key={tab.id}
+                  type="button"
+                  onClick={() => onSwitchMode(tab.id)}
+                  className={`min-h-11 rounded-full text-xs font-bold transition-colors ${
+                    tab.id === "DEBT"
+                      ? "bg-[#3B2516] text-[#FFFDF9]"
+                      : "text-[#574C43]"
+                  }`}
+                >
+                  {tab.label}
+                </button>
+              ))}
+            </div>
+          ) : null}
 
           <div className="grid grid-cols-2 gap-2">
             <button

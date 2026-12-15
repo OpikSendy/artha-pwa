@@ -30,17 +30,43 @@ import { LoginView } from "@/components/auth/LoginView";
 import { PinUnlockView } from "@/components/auth/PinUnlockView";
 import { RegisterWizardView } from "@/components/auth/RegisterWizardView";
 
+export interface SheetContextConfig {
+  mode: Exclude<SheetMode, null>;
+  showModeSwitcher?: boolean;
+  allowedModes?: Exclude<SheetMode, null>[];
+  lockedSourcePocketId?: string | null;
+  lockedTargetPocketId?: string | null;
+  transferKind?: "GENERAL" | "FILL_SAVINGS" | "WITHDRAW_SAVINGS" | "TOP_UP_WALLET";
+  sheetTitle?: string;
+}
+
 export function openArthaSheet(mode: Exclude<SheetMode, null>) {
-  window.dispatchEvent(new CustomEvent("artha:open-sheet", { detail: { mode } }));
+  window.dispatchEvent(
+    new CustomEvent("artha:open-sheet", {
+      detail: { mode, showModeSwitcher: false } satisfies SheetContextConfig,
+    })
+  );
+}
+
+export function openArthaContextSheet(config: SheetContextConfig) {
+  window.dispatchEvent(new CustomEvent("artha:open-sheet", { detail: config }));
 }
 
 export function openArthaEditTx(tx: Transaction) {
   window.dispatchEvent(new CustomEvent("artha:open-sheet", { detail: { editTx: tx } }));
 }
 
-export function openArthaTransferTo(targetId: string) {
+export function openArthaTransferTo(targetId: string, title?: string) {
   window.dispatchEvent(
-    new CustomEvent("artha:open-sheet", { detail: { mode: "TRANSFER", targetId } })
+    new CustomEvent("artha:open-sheet", {
+      detail: {
+        mode: "TRANSFER",
+        showModeSwitcher: false,
+        transferKind: "FILL_SAVINGS",
+        lockedTargetPocketId: targetId,
+        sheetTitle: title,
+      } satisfies SheetContextConfig,
+    })
   );
 }
 
@@ -58,7 +84,9 @@ export function AppShell({ children }: { children: ReactNode }) {
   const [riwayatFilter, setRiwayatFilter] = useState<string | undefined>(undefined);
   const [activeSheet, setActiveSheet] = useState<SheetMode>(null);
   const [editingTx, setEditingTx] = useState<Transaction | null>(null);
-  const [transferTargetId, setTransferTargetId] = useState<string | null>(null);
+  const [sheetConfig, setSheetConfig] = useState<Omit<SheetContextConfig, "mode">>({
+    showModeSwitcher: true,
+  });
 
   const [gateStage, setGateStage] = useState<GateStage>("splash");
   const [profile, setProfile] = useState<UserProfile | null>(null);
@@ -105,19 +133,24 @@ export function AppShell({ children }: { children: ReactNode }) {
     };
 
     const handleOpenSheet = (e: Event) => {
-      const custom = e as CustomEvent<{
-        mode?: Exclude<SheetMode, null>;
-        editTx?: Transaction;
-        targetId?: string;
-      }>;
+      const custom = e as CustomEvent<
+        Partial<SheetContextConfig> & { editTx?: Transaction; targetId?: string }
+      >;
       const detail = custom.detail;
       if (detail?.editTx) {
         setEditingTx(detail.editTx);
-        setTransferTargetId(null);
+        setSheetConfig({ showModeSwitcher: false });
         setActiveSheet(detail.editTx.type === "INCOME" ? "INCOME" : "EXPENSE");
       } else if (detail?.mode) {
         setEditingTx(null);
-        setTransferTargetId(detail.targetId ?? null);
+        setSheetConfig({
+          showModeSwitcher: detail.showModeSwitcher ?? false,
+          allowedModes: detail.allowedModes,
+          lockedSourcePocketId: detail.lockedSourcePocketId ?? null,
+          lockedTargetPocketId: detail.lockedTargetPocketId ?? detail.targetId ?? null,
+          transferKind: detail.transferKind ?? "GENERAL",
+          sheetTitle: detail.sheetTitle,
+        });
         setActiveSheet(detail.mode);
       }
     };
@@ -247,7 +280,11 @@ export function AppShell({ children }: { children: ReactNode }) {
                   aria-expanded={isSheetOpen}
                   onClick={() => {
                     setEditingTx(null);
-                    setTransferTargetId(null);
+                    setSheetConfig({
+                      showModeSwitcher: true,
+                      allowedModes: ["EXPENSE", "INCOME", "TRANSFER", "DEBT"],
+                      transferKind: "GENERAL",
+                    });
                     setActiveSheet((prev) => (prev ? null : "EXPENSE"));
                   }}
                   className="center-fab -mt-7 flex size-14 items-center justify-center rounded-full text-[#E7C37A] ring-4 ring-[#FFFDF9] transition-transform duration-150 active:scale-95"
@@ -289,9 +326,14 @@ export function AppShell({ children }: { children: ReactNode }) {
           <TransactionFormSheet
             mode={activeSheet === "EXPENSE" || activeSheet === "INCOME" ? activeSheet : null}
             editingTx={editingTx}
+            showModeSwitcher={sheetConfig.showModeSwitcher}
+            allowedModes={sheetConfig.allowedModes}
+            lockedPocketId={sheetConfig.lockedSourcePocketId}
+            sheetTitle={sheetConfig.sheetTitle}
             onClose={() => {
               setActiveSheet(null);
               setEditingTx(null);
+              setSheetConfig({ showModeSwitcher: true });
             }}
             onSwitchMode={(next) => {
               setEditingTx(null);
@@ -301,20 +343,30 @@ export function AppShell({ children }: { children: ReactNode }) {
 
           <TransferFlowSheet
             open={activeSheet === "TRANSFER"}
-            initialTargetId={transferTargetId}
+            initialTargetId={sheetConfig.lockedTargetPocketId}
+            lockedSourcePocketId={sheetConfig.lockedSourcePocketId}
+            lockedTargetPocketId={sheetConfig.lockedTargetPocketId}
+            transferKind={sheetConfig.transferKind}
+            showModeSwitcher={sheetConfig.showModeSwitcher}
+            sheetTitle={sheetConfig.sheetTitle}
             onClose={() => {
               setActiveSheet(null);
-              setTransferTargetId(null);
+              setSheetConfig({ showModeSwitcher: true });
             }}
             onSwitchMode={(next) => {
-              setTransferTargetId(null);
+              setSheetConfig({ showModeSwitcher: true, transferKind: "GENERAL" });
               setActiveSheet(next);
             }}
           />
 
           <DebtFormSheet
             open={activeSheet === "DEBT"}
-            onClose={() => setActiveSheet(null)}
+            showModeSwitcher={sheetConfig.showModeSwitcher}
+            sheetTitle={sheetConfig.sheetTitle}
+            onClose={() => {
+              setActiveSheet(null);
+              setSheetConfig({ showModeSwitcher: true });
+            }}
             onSwitchMode={(next) => setActiveSheet(next)}
           />
         </div>
