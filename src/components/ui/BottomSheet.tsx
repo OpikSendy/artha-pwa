@@ -79,7 +79,13 @@ export function BottomSheet({
     if (!el) return;
     el.style.transition = SPRING_TRANSITION;
     el.style.transform = "translateY(0px)";
-    el.style.height = targetSnap === "expanded" ? "94dvh" : "72dvh";
+    if (targetSnap === "expanded") {
+      el.style.height = "94dvh";
+      el.style.maxHeight = "94dvh";
+    } else {
+      el.style.height = "auto";
+      el.style.maxHeight = "76dvh";
+    }
   }, []);
 
   const applyDragDelta = useCallback((dy: number, startSnap: SnapState, baseHeight: number) => {
@@ -95,6 +101,7 @@ export function BottomSheet({
     }
 
     el.style.transform = "translateY(0px)";
+    el.style.maxHeight = "none";
     if (startSnap === "default") {
       const targetHeight = baseHeight + -dy;
       if (targetHeight <= maxHeight) {
@@ -244,7 +251,8 @@ export function BottomSheet({
         data-snap={snap}
         onClick={(e) => e.stopPropagation()}
         style={{
-          height: snap === "expanded" ? "94dvh" : "72dvh",
+          height: snap === "expanded" ? "94dvh" : "auto",
+          maxHeight: snap === "expanded" ? "94dvh" : "76dvh",
           transition: SPRING_TRANSITION,
         }}
         className="safe-bottom flex w-full max-w-[430px] flex-col rounded-t-3xl border-t border-[#C9A25D]/60 bg-[#FFFDF9] shadow-[0_-12px_32px_rgba(31,25,21,0.18)]"

@@ -2,8 +2,8 @@
 
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { Banknote, Smartphone, Plus } from "lucide-react";
-import { IconDompet, IconTransfer } from "@/components/ui/ArthaIcons";
+import { Plus } from "lucide-react";
+import { IconDompet, IconEWallet, IconTransfer, IconTunai } from "@/components/ui/ArthaIcons";
 import { db } from "@/db/dexie";
 import { createPocket } from "@/services/finance.service";
 import { arthaKeys, invalidateArthaQueries } from "@/lib/query";
@@ -107,9 +107,9 @@ export function DompetView() {
               <div className="flex items-center gap-3">
                 <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-[#EFE8DC] text-[#574C43]">
                   {w.icon === "banknote" ? (
-                    <Banknote className="size-5" strokeWidth={1.65} aria-hidden="true" />
+                    <IconTunai size={22} />
                   ) : w.icon === "smartphone" ? (
-                    <Smartphone className="size-5" strokeWidth={1.65} aria-hidden="true" />
+                    <IconEWallet size={22} />
                   ) : (
                     <IconDompet size={22} />
                   )}

@@ -2,16 +2,15 @@
 
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
+import { Plus, Pencil } from "lucide-react";
 import {
-  Wallet,
-  Shield,
-  Laptop,
-  Plane,
-  PiggyBank,
-  Plus,
-  Pencil,
-} from "lucide-react";
-import { IconTabungan, IconTransfer } from "@/components/ui/ArthaIcons";
+  IconDarurat,
+  IconDompet,
+  IconGadget,
+  IconLiburan,
+  IconTabungan,
+  IconTransfer,
+} from "@/components/ui/ArthaIcons";
 import { db, type Pocket } from "@/db/dexie";
 import { createPocket } from "@/services/finance.service";
 import { arthaKeys, invalidateArthaQueries } from "@/lib/query";
@@ -21,20 +20,17 @@ import { BottomSheet } from "@/components/ui/BottomSheet";
 import { openArthaContextSheet } from "@/components/navigation/AppShell";
 
 const ICON_OPTIONS = [
-  { id: "piggy", label: "Target", Icon: PiggyBank },
-  { id: "shield", label: "Darurat", Icon: Shield },
-  { id: "laptop", label: "Gadget", Icon: Laptop },
-  { id: "plane", label: "Liburan", Icon: Plane },
-  { id: "wallet", label: "Umum", Icon: Wallet },
+  { id: "piggy", label: "Target", Icon: IconTabungan },
+  { id: "shield", label: "Darurat", Icon: IconDarurat },
+  { id: "laptop", label: "Gadget", Icon: IconGadget },
+  { id: "plane", label: "Liburan", Icon: IconLiburan },
+  { id: "wallet", label: "Umum", Icon: IconDompet },
 ];
 
 function PocketIcon({ iconId }: { iconId: string }) {
-  if (iconId === "piggy") {
-    return <IconTabungan size={22} />;
-  }
   const found = ICON_OPTIONS.find((item) => item.id === iconId) ?? ICON_OPTIONS[0];
   const IconComp = found.Icon;
-  return <IconComp className="size-5" strokeWidth={1.65} aria-hidden="true" />;
+  return <IconComp size={22} />;
 }
 
 export function KantongView() {
@@ -297,11 +293,11 @@ export function KantongView() {
                     onClick={() => setPocketIcon(id)}
                     className={`inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-xl border px-3 text-xs font-semibold ${
                       selected
-                        ? "border-[#8C6223] bg-[#8C6223] text-[#FFFDF9]"
+                        ? "border-[#8C6223] bg-[#F3EAD8] text-[#4A3121]"
                         : "border-[#E2D7C5] bg-[#FFFDF9] text-[#574C43]"
                     }`}
                   >
-                    <Icon className="size-4" strokeWidth={1.65} aria-hidden="true" />
+                    <Icon size={18} />
                     {label}
                   </button>
                 );

@@ -471,3 +471,95 @@ export function IconNavAkun({ className = "", size = 20, active = false }: Artha
     </svg>
   );
 }
+
+export function IconDarurat({ className = "", size = 24 }: ArthaIconProps) {
+  const gid = useGoldId("artha-shield");
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" className={className} aria-hidden="true">
+      <defs>
+        <linearGradient id={gid} x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" stopColor="#E6C682" />
+          <stop offset="100%" stopColor="#B8893A" />
+        </linearGradient>
+      </defs>
+      <path
+        d="M12 2.8 4.8 5.8v5.8c0 4.6 3.1 8.6 7.2 9.8 4.1-1.2 7.2-5.2 7.2-9.8V5.8L12 2.8Z"
+        fill={WALNUT}
+      />
+      <path
+        d="M12 6.5a1 1 0 0 1 1 1v2.2h2.2a1 1 0 1 1 0 2H13v2.2a1 1 0 1 1-2 0v-2.2H8.8a1 1 0 1 1 0-2H11V7.5a1 1 0 0 1 1-1Z"
+        fill={`url(#${gid})`}
+      />
+    </svg>
+  );
+}
+
+export function IconGadget({ className = "", size = 24 }: ArthaIconProps) {
+  const gid = useGoldId("artha-laptop");
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" className={className} aria-hidden="true">
+      <defs>
+        <linearGradient id={gid} x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" stopColor="#E6C682" />
+          <stop offset="100%" stopColor="#B8893A" />
+        </linearGradient>
+      </defs>
+      <rect x="4.5" y="5" width="15" height="10.5" rx="1.8" fill={WALNUT} />
+      <rect x="6.5" y="7" width="11" height="6.5" rx="0.8" fill={`url(#${gid})`} />
+      <path d="M2.5 17.5h19l-1.4 2H3.9l-1.4-2Z" fill={WALNUT_LIGHT} />
+    </svg>
+  );
+}
+
+export function IconLiburan({ className = "", size = 24 }: ArthaIconProps) {
+  const gid = useGoldId("artha-plane");
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" className={className} aria-hidden="true">
+      <defs>
+        <linearGradient id={gid} x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" stopColor="#E6C682" />
+          <stop offset="100%" stopColor="#B8893A" />
+        </linearGradient>
+      </defs>
+      <path
+        d="M20.6 4.4c.7.7.5 2-.5 3l-3.4 3.4 1.8 7.5-1.9 1.9-3.7-5.6-3.2 3.2.5 2.5-1.5 1.5-1.7-3.1-3.1-1.7 1.5-1.5 2.5.5 3.2-3.2-5.6-3.7 1.9-1.9 7.5 1.8 3.4-3.4c1-1 2.3-1.2 3-.5Z"
+        fill={WALNUT}
+      />
+      <circle cx="17.8" cy="6.2" r="1.4" fill={`url(#${gid})`} />
+    </svg>
+  );
+}
+
+export function IconTunai({ className = "", size = 24 }: ArthaIconProps) {
+  const gid = useGoldId("artha-cash");
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" className={className} aria-hidden="true">
+      <defs>
+        <linearGradient id={gid} x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" stopColor="#E6C682" />
+          <stop offset="100%" stopColor="#B8893A" />
+        </linearGradient>
+      </defs>
+      <rect x="2.8" y="6" width="18.4" height="12" rx="2.2" fill={WALNUT} />
+      <rect x="5" y="8.2" width="14" height="7.6" rx="1" stroke={`url(#${gid})`} strokeWidth="1.2" />
+      <circle cx="12" cy="12" r="2.5" fill={`url(#${gid})`} />
+    </svg>
+  );
+}
+
+export function IconEWallet({ className = "", size = 24 }: ArthaIconProps) {
+  const gid = useGoldId("artha-ewallet");
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" className={className} aria-hidden="true">
+      <defs>
+        <linearGradient id={gid} x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" stopColor="#E6C682" />
+          <stop offset="100%" stopColor="#B8893A" />
+        </linearGradient>
+      </defs>
+      <rect x="6.5" y="2.8" width="11" height="18.4" rx="2.4" fill={WALNUT} />
+      <rect x="8.3" y="5.5" width="7.4" height="11" rx="1" fill={`url(#${gid})`} />
+      <circle cx="12" cy="18.6" r="0.9" fill="#F7F3EC" />
+    </svg>
+  );
+}
