@@ -34,6 +34,11 @@ export function HomeView() {
   const [selectedMonth, setSelectedMonth] = useState<string | null>(null);
   const currentYear = new Date().getFullYear();
 
+  const { data: profile } = useQuery({
+    queryKey: [...arthaKeys.authState, "profile"],
+    queryFn: async () => (await db.profiles.toCollection().first()) ?? null,
+  });
+
   const { data: pockets = [] } = useQuery({
     queryKey: arthaKeys.pockets,
     queryFn: () => db.pockets.orderBy("sortOrder").toArray(),
@@ -62,7 +67,9 @@ export function HomeView() {
             ARTHA
           </h1>
           <p className="text-xs font-medium text-[#574C43]">
-            Kelola Keuangan Pribadi
+            {profile?.fullName
+              ? `Halo, ${profile.fullName.split(" ")[0]} · Kelola Keuangan Pribadi`
+              : "Kelola Keuangan Pribadi"}
           </p>
         </div>
       </header>

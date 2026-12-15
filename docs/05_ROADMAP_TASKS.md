@@ -94,6 +94,6 @@ Dokumen ini menjadi panduan eksekusi bertahap (*milestone-by-milestone*) untuk m
 - [x] Bangun `RegisterWizardView.tsx` (Langkah 1: Data Diri, Langkah 2: Kekuatan Sandi + Toggle PIN 6 Digit, Langkah 3: Saldo Awal Bulan Ini, Siklus Tgl `1`/`25`/`28`, & Target Sisa Bulanan).
 
 ### 7D — Integrasi Profil di Beranda/Akun & Verifikasi End-to-End v1.2
-- [ ] Tampilkan sapaan nama pengguna di Beranda & Kartu Profil + Edit Siklus/Target + tombol `Kunci Aplikasi` di tab `Akun` (`/pengaturan/`).
-- [ ] Verifikasi `bun test`, `bun run build`, dan uji Playwright lengkap alur v1.2 (Onboarding -> Daftar 3 Langkah -> Beranda -> Kunci Aplikasi -> PIN Unlock) di viewport iPhone X (`375x812`).
-- [ ] Commit & push ke GitHub (`OpikSendy/artha-pwa`) siap deploy Vercel.
+- [x] Tampilkan sapaan nama pengguna di Beranda & Kartu Profil + Edit Siklus/Target + tombol `Kunci Aplikasi` di tab `Akun` (`/pengaturan/`).
+- [x] Verifikasi `bun test`, `bun run build`, dan uji Playwright lengkap alur v1.2 (Onboarding -> Daftar 3 Langkah -> Beranda -> Kunci Aplikasi -> PIN Unlock) di viewport iPhone X (`375x812`).
+- [x] Commit & push ke GitHub (`OpikSendy/artha-pwa`) siap deploy Vercel.

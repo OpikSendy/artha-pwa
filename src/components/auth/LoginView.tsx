@@ -53,6 +53,7 @@ export function LoginView({ onGotoRegister, onSuccess }: LoginViewProps) {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showPass, setShowPass] = useState(false);
+  const [fieldErrors, setFieldErrors] = useState<{ email?: string; password?: string }>({});
   const [errorMsg, setErrorMsg] = useState("");
   const [loading, setLoading] = useState(false);
 
@@ -65,6 +66,18 @@ export function LoginView({ onGotoRegister, onSuccess }: LoginViewProps) {
   async function handleLogin(e: React.FormEvent) {
     e.preventDefault();
     setErrorMsg("");
+    const nextErrors: { email?: string; password?: string } = {};
+    if (!email.trim()) {
+      nextErrors.email = "Email wajib diisi.";
+    } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
+      nextErrors.email = "Format email belum valid.";
+    }
+    if (!password) {
+      nextErrors.password = "Kata sandi wajib diisi.";
+    }
+    setFieldErrors(nextErrors);
+    if (Object.keys(nextErrors).length > 0) return;
+
     setLoading(true);
     try {
       await loginWithPassword(email, password);
@@ -87,7 +100,7 @@ export function LoginView({ onGotoRegister, onSuccess }: LoginViewProps) {
     const clientId = process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID;
     if (!clientId) {
       setErrorMsg(
-        "NEXT_PUBLIC_GOOGLE_CLIENT_ID belum dikonfigurasi pada environment."
+        "Masuk dengan Google belum tersedia saat ini. Gunakan Email & Kata Sandi atau Pulihkan Cadangan (.json)."
       );
       return;
     }
@@ -183,7 +196,7 @@ export function LoginView({ onGotoRegister, onSuccess }: LoginViewProps) {
           </p>
         </header>
 
-        <form onSubmit={handleLogin} className="space-y-3.5">
+        <form noValidate onSubmit={handleLogin} className="space-y-3.5">
           <div>
             <label
               htmlFor="login-email-input"
@@ -195,12 +208,23 @@ export function LoginView({ onGotoRegister, onSuccess }: LoginViewProps) {
               id="login-email-input"
               data-testid="login-email-input"
               type="email"
-              required
               placeholder="nama@email.com"
               value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              className="min-h-11 w-full rounded-xl border border-[#E2D7C5] bg-[#FFFDF9] px-3.5 text-base font-medium text-[#1F1915] outline-none focus:border-[#8C6223]"
+              onChange={(e) => {
+                setEmail(e.target.value);
+                if (fieldErrors.email) setFieldErrors((p) => ({ ...p, email: undefined }));
+              }}
+              className={`min-h-11 w-full rounded-xl border bg-[#FFFDF9] px-3.5 text-base font-medium text-[#1F1915] outline-none ${
+                fieldErrors.email
+                  ? "border-[#9E3329]"
+                  : "border-[#E2D7C5] focus:border-[#8C6223]"
+              }`}
             />
+            {fieldErrors.email ? (
+              <p className="mt-1 text-xs font-semibold text-[#9E3329]">
+                {fieldErrors.email}
+              </p>
+            ) : null}
           </div>
 
           <div>
@@ -215,11 +239,17 @@ export function LoginView({ onGotoRegister, onSuccess }: LoginViewProps) {
                 id="login-password-input"
                 data-testid="login-password-input"
                 type={showPass ? "text" : "password"}
-                required
                 placeholder="Masukkan kata sandi"
                 value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                className="min-h-11 w-full rounded-xl border border-[#E2D7C5] bg-[#FFFDF9] px-3.5 pr-12 text-base font-medium text-[#1F1915] outline-none focus:border-[#8C6223]"
+                onChange={(e) => {
+                  setPassword(e.target.value);
+                  if (fieldErrors.password) setFieldErrors((p) => ({ ...p, password: undefined }));
+                }}
+                className={`min-h-11 w-full rounded-xl border bg-[#FFFDF9] px-3.5 pr-12 text-base font-medium text-[#1F1915] outline-none ${
+                  fieldErrors.password
+                    ? "border-[#9E3329]"
+                    : "border-[#E2D7C5] focus:border-[#8C6223]"
+                }`}
               />
               <button
                 type="button"
@@ -234,6 +264,11 @@ export function LoginView({ onGotoRegister, onSuccess }: LoginViewProps) {
                 )}
               </button>
             </div>
+            {fieldErrors.password ? (
+              <p className="mt-1 text-xs font-semibold text-[#9E3329]">
+                {fieldErrors.password}
+              </p>
+            ) : null}
             <div className="mt-1 flex justify-end">
               <button
                 type="button"
@@ -339,7 +374,7 @@ export function LoginView({ onGotoRegister, onSuccess }: LoginViewProps) {
         subtitle="Verifikasi menggunakan PIN 6 Digit atau Kode Pemulihan"
         testId="forgot-password-sheet"
       >
-        <form onSubmit={handleResetPassword} className="space-y-4">
+        <form noValidate onSubmit={handleResetPassword} className="space-y-4">
           <div>
             <label
               htmlFor="reset-verifier-input"

@@ -184,18 +184,27 @@ export function AppShell({ children }: { children: ReactNode }) {
       ) : gateStage === "pin" && profile ? (
         <PinUnlockView
           fullName={profile.fullName}
-          onSuccess={() => evaluateAuthGate(false)}
+          onSuccess={() => {
+            navigateArtha("/");
+            evaluateAuthGate(false);
+          }}
           onSwitchToPassword={() => setGateStage("login")}
         />
       ) : gateStage === "login" ? (
         <LoginView
           onGotoRegister={() => setGateStage("register")}
-          onSuccess={() => evaluateAuthGate(false)}
+          onSuccess={() => {
+            navigateArtha("/");
+            evaluateAuthGate(false);
+          }}
         />
       ) : gateStage === "register" ? (
         <RegisterWizardView
           onBackToLogin={() => setGateStage("login")}
-          onSuccess={() => evaluateAuthGate(false)}
+          onSuccess={() => {
+            navigateArtha("/");
+            evaluateAuthGate(false);
+          }}
         />
       ) : (
         <div className="mx-auto flex min-h-dvh max-w-[430px] flex-col" data-user-name={profile?.fullName ?? ""}>
