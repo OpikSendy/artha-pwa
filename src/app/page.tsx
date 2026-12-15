@@ -2,21 +2,40 @@
 
 import { useState } from "react";
 import { useLiveQuery } from "dexie-react-hooks";
-import { Eye, EyeOff, ChevronLeft, ChevronRight } from "lucide-react";
+import {
+  Eye,
+  EyeOff,
+  ChevronLeft,
+  ChevronRight,
+  Wallet,
+  Clock,
+} from "lucide-react";
 import { db } from "@/db/dexie";
 import { getMonthlySummaries } from "@/services/finance.service";
 import { formatRupiah } from "@/utils/currency";
 import { formatMonthYearLabel, toYearMonth } from "@/utils/date";
+import { MonthlyDetailSheet } from "@/components/dashboard/MonthlyDetailSheet";
 
 export default function HomePage() {
   const [hidden, setHidden] = useState(false);
   const [year, setYear] = useState(() => new Date().getFullYear());
+  const [selectedMonth, setSelectedMonth] = useState<string | null>(null);
 
   const pockets = useLiveQuery(() => db.pockets.toArray(), []) ?? [];
+  const debts =
+    useLiveQuery(() => db.debts.where("status").notEqual("PAID").toArray(), []) ??
+    [];
   const monthlyCards =
     useLiveQuery(() => getMonthlySummaries(year), [year]) ?? [];
 
   const totalBalance = pockets.reduce((acc, p) => acc + p.balance, 0);
+  const activePayables = debts
+    .filter((d) => d.kind === "PAYABLE")
+    .reduce((acc, d) => acc + d.remainingAmount, 0);
+  const activeReceivables = debts
+    .filter((d) => d.kind === "RECEIVABLE")
+    .reduce((acc, d) => acc + d.remainingAmount, 0);
+
   const currentYm = toYearMonth(new Date());
   const currentMonthSummary = monthlyCards.find((m) => m.yearMonth === currentYm);
   const totalIncome = currentMonthSummary?.totalIncome ?? 0;
@@ -79,6 +98,50 @@ export default function HomePage() {
         </div>
       </section>
 
+      <section className="grid grid-cols-2 gap-3" aria-label="Ringkasan cepat">
+        <a
+          href="/kantong/"
+          data-testid="companion-pockets-card"
+          className="flex flex-col justify-between rounded-2xl border border-[#E2D7C5] bg-[#FFFDF9] p-3.5 transition-transform active:scale-[0.98]"
+        >
+          <div className="flex items-center gap-2">
+            <span className="flex size-8 items-center justify-center rounded-xl bg-[#EFE8DC] text-[#574C43]">
+              <Wallet className="size-4" strokeWidth={1.65} aria-hidden="true" />
+            </span>
+            <span className="text-xs font-bold text-[#1F1915]">Kantong Saya</span>
+          </div>
+          <div className="mt-2.5">
+            <p className="text-sm font-bold text-[#1F1915] tabular-nums">
+              {hidden ? "Rp ••••••" : formatRupiah(totalBalance)}
+            </p>
+            <p className="mt-0.5 text-[11px] font-medium text-[#574C43]">
+              {pockets.length} pos aktif
+            </p>
+          </div>
+        </a>
+
+        <a
+          href="/riwayat/?filter=DEBT"
+          data-testid="companion-debts-card"
+          className="flex flex-col justify-between rounded-2xl border border-[#E2D7C5] bg-[#FFFDF9] p-3.5 transition-transform active:scale-[0.98]"
+        >
+          <div className="flex items-center gap-2">
+            <span className="flex size-8 items-center justify-center rounded-xl bg-[#EFE8DC] text-[#574C43]">
+              <Clock className="size-4" strokeWidth={1.65} aria-hidden="true" />
+            </span>
+            <span className="text-xs font-bold text-[#1F1915]">Utang &amp; Piutang</span>
+          </div>
+          <div className="mt-2.5 space-y-0.5">
+            <p className="text-[11px] font-semibold text-[#9E3329] tabular-nums">
+              Utang: {hidden ? "••••" : formatRupiah(activePayables)}
+            </p>
+            <p className="text-[11px] font-semibold text-[#1E6B43] tabular-nums">
+              Piutang: {hidden ? "••••" : formatRupiah(activeReceivables)}
+            </p>
+          </div>
+        </a>
+      </section>
+
       <section data-testid="monthly-cards-section" className="space-y-3">
         <div className="flex items-center justify-between">
           <h2 className="text-base font-bold tracking-[-0.01em] text-[#1F1915]">
@@ -127,7 +190,16 @@ export default function HomePage() {
               <article
                 key={item.yearMonth}
                 data-testid={`monthly-card-${item.yearMonth}`}
-                className="walnut-card rounded-2xl p-4 text-[#FFFDF9]"
+                onClick={() => setSelectedMonth(item.yearMonth)}
+                role="button"
+                tabIndex={0}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" || e.key === " ") {
+                    e.preventDefault();
+                    setSelectedMonth(item.yearMonth);
+                  }
+                }}
+                className="walnut-card cursor-pointer rounded-2xl p-4 text-[#FFFDF9] transition-transform active:scale-[0.99]"
               >
                 <div className="flex items-center justify-between">
                   <h3 className="text-sm font-bold text-[#FFFDF9]">
@@ -165,6 +237,12 @@ export default function HomePage() {
           </div>
         )}
       </section>
+
+      <MonthlyDetailSheet
+        yearMonth={selectedMonth}
+        hidden={hidden}
+        onClose={() => setSelectedMonth(null)}
+      />
     </div>
   );
 }

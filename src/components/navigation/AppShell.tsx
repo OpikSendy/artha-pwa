@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useState, type ReactNode } from "react";
-import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
   Home,
@@ -38,7 +37,9 @@ export function AppShell({ children }: { children: ReactNode }) {
   const isSheetOpen = activeSheet !== null;
 
   const navItemClass = (href: string) => {
-    const active = pathname === href;
+    const normalized = pathname.endsWith("/") && pathname.length > 1 ? pathname.slice(0, -1) : pathname;
+    const target = href.endsWith("/") && href.length > 1 ? href.slice(0, -1) : href;
+    const active = normalized === target;
     return `flex min-h-11 flex-col items-center justify-center gap-1 transition-colors ${
       active ? "text-[#8C6223] font-semibold" : "text-[#75685C] font-medium"
     }`;
@@ -54,19 +55,19 @@ export function AppShell({ children }: { children: ReactNode }) {
         className="safe-bottom fixed inset-x-0 bottom-0 z-30 mx-auto max-w-[430px] border-t border-[#E2D7C5] bg-[#FFFDF9]/95 backdrop-blur-sm shadow-[0_-4px_16px_rgba(31,25,21,0.05)]"
       >
         <div className="grid h-16 grid-cols-5 items-center px-2">
-          <Link href="/" data-testid="nav-beranda" className={navItemClass("/")}>
+          <a href="/" data-testid="nav-beranda" className={navItemClass("/")}>
             <Home className="size-[18px]" strokeWidth={1.65} aria-hidden="true" />
             <span className="text-[11px]">Beranda</span>
-          </Link>
+          </a>
 
-          <Link
-            href="/kantong"
+          <a
+            href="/kantong/"
             data-testid="nav-kantong"
             className={navItemClass("/kantong")}
           >
             <Wallet className="size-[18px]" strokeWidth={1.65} aria-hidden="true" />
             <span className="text-[11px]">Kantong</span>
-          </Link>
+          </a>
 
           <div className="flex items-center justify-center">
             <button
@@ -87,23 +88,23 @@ export function AppShell({ children }: { children: ReactNode }) {
             </button>
           </div>
 
-          <Link
-            href="/riwayat"
+          <a
+            href="/riwayat/"
             data-testid="nav-riwayat"
             className={navItemClass("/riwayat")}
           >
             <History className="size-[18px]" strokeWidth={1.65} aria-hidden="true" />
             <span className="text-[11px]">Riwayat</span>
-          </Link>
+          </a>
 
-          <Link
-            href="/pengaturan"
+          <a
+            href="/pengaturan/"
             data-testid="nav-pengaturan"
             className={navItemClass("/pengaturan")}
           >
             <FolderArchive className="size-[18px]" strokeWidth={1.65} aria-hidden="true" />
             <span className="text-[11px]">Data</span>
-          </Link>
+          </a>
         </div>
       </nav>
 

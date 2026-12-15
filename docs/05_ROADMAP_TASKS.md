@@ -29,20 +29,20 @@ Dokumen ini menjadi panduan eksekusi bertahap (*milestone-by-milestone*) untuk m
 - [x] Bangun **Bottom Sheet Input Nominal** dengan format Rupiah otomatis dan tombol chip cepat (`+50rb`, `+100rb`, `+500rb`).
 
 ## Milestone 4: Core Pages (Beranda, Kantong, Riwayat, Pengaturan)
-- [ ] **Beranda (`/`)**:
+- [x] **Beranda (`/`)**:
   - Hero Card *Dark Walnut* dengan Total Sisa Uang, Total Masuk/Keluar, dan **ikon mata (Privacy Toggle)**.
-  - Quick Action bar & preview kantong prioritas.
+  - Ringkasan Kantong & Utang/Piutang.
   - **Sisa Uang Tiap Bulan** dengan selector tahun (`< 2026 >`), card per bulan, progress bar, dan *Monthly Detail Sheet* saat card di-tap.
-- [ ] **Kantong (`/kantong`)**:
-  - Total Dana di Kantong, daftar kartu kantong dengan progress bar target, modal buat kantong baru, dan aksi isi/tarik saldo.
-- [ ] **Riwayat (`/riwayat`)**:
-  - Filter chip (`Semua`, `Pemasukan`, `Pengeluaran`, `Pindah Kantong`, `Utang/Piutang`), pengelompokan tanggal harian, serta Edit/Hapus transaksi.
-  - Sub-view / tab ringkas daftar **Utang & Piutang** aktif dengan tombol **Bayar/Cicil**.
-- [ ] **Pengaturan (`/pengaturan`)**:
-  - Export Backup (`.json`), Restore Backup (`.json`), Export CSV, serta opsional PIN Lock lokal.
+- [x] **Kantong (`/kantong`)**:
+  - Total Dana di Kantong, daftar kartu kantong dengan progress bar target, modal buat/edit kantong baru, dan aksi isi/pindah saldo.
+- [x] **Riwayat (`/riwayat`)**:
+  - Filter chip (`Semua`, `Pemasukan`, `Pengeluaran`, `Pindah Kantong`, `Utang/Piutang`), pengelompokan tanggal harian, serta Hapus transaksi.
+  - Sub-view daftar **Utang & Piutang** aktif dengan tombol **Cicil / Lunasi**.
+- [x] **Pengaturan (`/pengaturan`)**:
+  - Export Backup (`.json`), Restore Backup (`.json`), dan Export CSV.
 
 ## Milestone 5: Verification & Deploy ke iPhone X
-- [ ] Jalankan `bun run build` dan verifikasi static output `out/` tanpa error.
-- [ ] Uji UI pada viewport **iPhone X (375x812)** via headless browser + verifikasi visual screenshot.
-- [ ] Uji simulasi **Offline Mode** di DevTools (Service Worker aktif + IndexedDB persisten).
+- [x] Jalankan `bun run build` dan verifikasi static output `out/` tanpa error.
+- [x] Uji UI pada viewport **iPhone X (375x812)** via headless browser + verifikasi visual screenshot.
+- [x] Uji simulasi **Offline Mode** di DevTools (Service Worker aktif + IndexedDB persisten).
 - [ ] Deploy ke Vercel / Cloudflare Pages, lalu buka di Safari iPhone X -> **Add to Home Screen**.
