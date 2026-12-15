@@ -2,7 +2,8 @@
 
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { Wallet, Banknote, Smartphone, Plus, ArrowLeftRight } from "lucide-react";
+import { Banknote, Smartphone, Plus } from "lucide-react";
+import { IconDompet, IconTransfer } from "@/components/ui/ArthaIcons";
 import { db } from "@/db/dexie";
 import { createPocket } from "@/services/finance.service";
 import { arthaKeys, invalidateArthaQueries } from "@/lib/query";
@@ -97,13 +98,6 @@ export function DompetView() {
 
       <section data-testid="wallet-list" className="space-y-3">
         {wallets.map((w) => {
-          const IconComp =
-            w.icon === "banknote"
-              ? Banknote
-              : w.icon === "smartphone"
-                ? Smartphone
-                : Wallet;
-
           return (
             <article
               key={w.id}
@@ -112,7 +106,13 @@ export function DompetView() {
             >
               <div className="flex items-center gap-3">
                 <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-[#EFE8DC] text-[#574C43]">
-                  <IconComp className="size-5" strokeWidth={1.65} aria-hidden="true" />
+                  {w.icon === "banknote" ? (
+                    <Banknote className="size-5" strokeWidth={1.65} aria-hidden="true" />
+                  ) : w.icon === "smartphone" ? (
+                    <Smartphone className="size-5" strokeWidth={1.65} aria-hidden="true" />
+                  ) : (
+                    <IconDompet size={22} />
+                  )}
                 </span>
                 <div>
                   <h2 className="text-sm font-bold text-[#1F1915]">{w.name}</h2>
@@ -137,7 +137,7 @@ export function DompetView() {
                   }
                   className="inline-flex min-h-11 items-center gap-1 rounded-xl border border-[#C9A25D]/80 bg-[#F3EAD8]/60 px-3 text-xs font-bold text-[#574C43]"
                 >
-                  <ArrowLeftRight className="size-3.5" strokeWidth={1.75} aria-hidden="true" />
+                  <IconTransfer size={16} />
                   Top Up
                 </button>
                 <button

@@ -123,14 +123,17 @@ export function MonthlyDetailSheet({
           ) : (
             <div className="divide-y divide-[#E2D7C5] rounded-2xl border border-[#E2D7C5] bg-[#FFFDF9]">
               {transactions.map((tx) => {
-                const isIncome = tx.type === "INCOME";
+                const isIncome = tx.type === "INCOME" || tx.type === "OPENING_BALANCE";
                 const isTransfer = tx.type === "TRANSFER";
                 const sign = isIncome ? "+" : isTransfer ? undefined : "-";
-                const amountColor = isIncome
-                  ? "text-[#1E6B43]"
-                  : isTransfer
+                const amountColor =
+                  tx.type === "OPENING_BALANCE"
                     ? "text-[#8C6223]"
-                    : "text-[#9E3329]";
+                    : isIncome
+                      ? "text-[#1E6B43]"
+                      : isTransfer
+                        ? "text-[#8C6223]"
+                        : "text-[#9E3329]";
                 return (
                   <div
                     key={tx.id}

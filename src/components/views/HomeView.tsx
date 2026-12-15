@@ -7,19 +7,21 @@ import {
   EyeOff,
   TrendingUp,
   ArrowDown,
-  SquarePen,
-  CalendarDays,
-  PiggyBank,
-  PieChart,
-  ArrowLeftRight,
-  ReceiptText,
-  BarChart3,
-  Wallet,
   ChevronRight,
   ArrowDownLeft,
   ArrowUpRight,
   Clock,
 } from "lucide-react";
+import {
+  IconAnggaran,
+  IconBulanan,
+  IconCatat,
+  IconDompet,
+  IconLaporan,
+  IconTabungan,
+  IconTagihan,
+  IconTransfer,
+} from "@/components/ui/ArthaIcons";
 import { db } from "@/db/dexie";
 import {
   getAllocationBreakdown,
@@ -156,8 +158,8 @@ export function HomeView() {
           }
           className="flex min-h-[74px] flex-col items-center justify-center gap-1.5 rounded-2xl border border-[#E2D7C5] bg-[#FFFDF9] px-1 py-2.5 transition-transform active:scale-95"
         >
-          <span className="flex size-8 items-center justify-center rounded-xl bg-[#EFE8DC] text-[#8C6223]">
-            <SquarePen className="size-4" strokeWidth={1.75} aria-hidden="true" />
+          <span className="flex size-9 items-center justify-center rounded-xl bg-[#F4ECE0]">
+            <IconCatat size={22} />
           </span>
           <span className="text-[11px] font-semibold text-[#1F1915]">Catat</span>
         </button>
@@ -168,8 +170,8 @@ export function HomeView() {
           onClick={() => navigateArtha("/bulanan/")}
           className="flex min-h-[74px] flex-col items-center justify-center gap-1.5 rounded-2xl border border-[#E2D7C5] bg-[#FFFDF9] px-1 py-2.5 transition-transform active:scale-95"
         >
-          <span className="flex size-8 items-center justify-center rounded-xl bg-[#EFE8DC] text-[#8C6223]">
-            <CalendarDays className="size-4" strokeWidth={1.75} aria-hidden="true" />
+          <span className="flex size-9 items-center justify-center rounded-xl bg-[#F4ECE0]">
+            <IconBulanan size={22} />
           </span>
           <span className="text-[11px] font-semibold text-[#1F1915]">Bulanan</span>
         </button>
@@ -180,8 +182,8 @@ export function HomeView() {
           onClick={() => navigateArtha("/kantong/")}
           className="flex min-h-[74px] flex-col items-center justify-center gap-1.5 rounded-2xl border border-[#E2D7C5] bg-[#FFFDF9] px-1 py-2.5 transition-transform active:scale-95"
         >
-          <span className="flex size-8 items-center justify-center rounded-xl bg-[#EFE8DC] text-[#8C6223]">
-            <PiggyBank className="size-4" strokeWidth={1.75} aria-hidden="true" />
+          <span className="flex size-9 items-center justify-center rounded-xl bg-[#F4ECE0]">
+            <IconTabungan size={22} />
           </span>
           <span className="text-[11px] font-semibold text-[#1F1915]">Tabungan</span>
         </button>
@@ -192,8 +194,8 @@ export function HomeView() {
           onClick={() => navigateArtha("/anggaran/")}
           className="flex min-h-[74px] flex-col items-center justify-center gap-1.5 rounded-2xl border border-[#E2D7C5] bg-[#FFFDF9] px-1 py-2.5 transition-transform active:scale-95"
         >
-          <span className="flex size-8 items-center justify-center rounded-xl bg-[#EFE8DC] text-[#8C6223]">
-            <PieChart className="size-4" strokeWidth={1.75} aria-hidden="true" />
+          <span className="flex size-9 items-center justify-center rounded-xl bg-[#F4ECE0]">
+            <IconAnggaran size={22} />
           </span>
           <span className="text-[11px] font-semibold text-[#1F1915]">Anggaran</span>
         </button>
@@ -211,8 +213,8 @@ export function HomeView() {
           }
           className="flex min-h-[74px] flex-col items-center justify-center gap-1.5 rounded-2xl border border-[#E2D7C5] bg-[#FFFDF9] px-1 py-2.5 transition-transform active:scale-95"
         >
-          <span className="flex size-8 items-center justify-center rounded-xl bg-[#EFE8DC] text-[#8C6223]">
-            <ArrowLeftRight className="size-4" strokeWidth={1.75} aria-hidden="true" />
+          <span className="flex size-9 items-center justify-center rounded-xl bg-[#F4ECE0]">
+            <IconTransfer size={22} />
           </span>
           <span className="text-[11px] font-semibold text-[#1F1915]">Transfer</span>
         </button>
@@ -223,8 +225,8 @@ export function HomeView() {
           onClick={() => navigateArtha("/tagihan/")}
           className="flex min-h-[74px] flex-col items-center justify-center gap-1.5 rounded-2xl border border-[#E2D7C5] bg-[#FFFDF9] px-1 py-2.5 transition-transform active:scale-95"
         >
-          <span className="flex size-8 items-center justify-center rounded-xl bg-[#EFE8DC] text-[#8C6223]">
-            <ReceiptText className="size-4" strokeWidth={1.75} aria-hidden="true" />
+          <span className="flex size-9 items-center justify-center rounded-xl bg-[#F4ECE0]">
+            <IconTagihan size={22} />
           </span>
           <span className="text-[11px] font-semibold text-[#1F1915]">Tagihan</span>
         </button>
@@ -235,8 +237,8 @@ export function HomeView() {
           onClick={() => navigateArtha("/laporan/")}
           className="flex min-h-[74px] flex-col items-center justify-center gap-1.5 rounded-2xl border border-[#E2D7C5] bg-[#FFFDF9] px-1 py-2.5 transition-transform active:scale-95"
         >
-          <span className="flex size-8 items-center justify-center rounded-xl bg-[#EFE8DC] text-[#8C6223]">
-            <BarChart3 className="size-4" strokeWidth={1.75} aria-hidden="true" />
+          <span className="flex size-9 items-center justify-center rounded-xl bg-[#F4ECE0]">
+            <IconLaporan size={22} />
           </span>
           <span className="text-[11px] font-semibold text-[#1F1915]">Laporan</span>
         </button>
@@ -247,8 +249,8 @@ export function HomeView() {
           onClick={() => navigateArtha("/dompet/")}
           className="flex min-h-[74px] flex-col items-center justify-center gap-1.5 rounded-2xl border border-[#E2D7C5] bg-[#FFFDF9] px-1 py-2.5 transition-transform active:scale-95"
         >
-          <span className="flex size-8 items-center justify-center rounded-xl bg-[#EFE8DC] text-[#8C6223]">
-            <Wallet className="size-4" strokeWidth={1.75} aria-hidden="true" />
+          <span className="flex size-9 items-center justify-center rounded-xl bg-[#F4ECE0]">
+            <IconDompet size={22} />
           </span>
           <span className="text-[11px] font-semibold text-[#1F1915]">Dompet</span>
         </button>
@@ -460,7 +462,7 @@ export function HomeView() {
                       {isIncome ? (
                         <ArrowDownLeft className="size-4" strokeWidth={1.75} aria-hidden="true" />
                       ) : isTransfer ? (
-                        <ArrowLeftRight className="size-4" strokeWidth={1.75} aria-hidden="true" />
+                        <IconTransfer size={16} />
                       ) : isDebt ? (
                         <Clock className="size-4" strokeWidth={1.75} aria-hidden="true" />
                       ) : (

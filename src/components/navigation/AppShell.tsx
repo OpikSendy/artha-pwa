@@ -3,7 +3,13 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { usePathname } from "next/navigation";
 import { QueryClientProvider } from "@tanstack/react-query";
-import { Home, Wallet, Plus, BarChart3, User } from "lucide-react";
+import { Plus } from "lucide-react";
+import {
+  IconNavAkun,
+  IconNavBeranda,
+  IconNavLaporan,
+  IconNavTabungan,
+} from "@/components/ui/ArthaIcons";
 import { ensureInitialSeed } from "@/db/seed";
 import type { Transaction, UserProfile } from "@/db/dexie";
 import { getAuthState } from "@/services/auth.service";
@@ -258,7 +264,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                 onClick={() => navigateArtha("/")}
                 className={navClass(isGroupActive(["/"]))}
               >
-                <Home className="size-[18px]" strokeWidth={1.65} aria-hidden="true" />
+                <IconNavBeranda size={20} active={isGroupActive(["/"])} />
                 <span className="text-[11px]">Beranda</span>
               </button>
 
@@ -268,7 +274,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                 onClick={() => navigateArtha("/kantong/")}
                 className={navClass(isGroupActive(["/kantong", "/dompet"]))}
               >
-                <Wallet className="size-[18px]" strokeWidth={1.65} aria-hidden="true" />
+                <IconNavTabungan size={20} active={isGroupActive(["/kantong", "/dompet"])} />
                 <span className="text-[11px]">Tabungan</span>
               </button>
 
@@ -307,7 +313,10 @@ export function AppShell({ children }: { children: ReactNode }) {
                   isGroupActive(["/laporan", "/riwayat", "/bulanan", "/anggaran", "/tagihan"])
                 )}
               >
-                <BarChart3 className="size-[18px]" strokeWidth={1.65} aria-hidden="true" />
+                <IconNavLaporan
+                  size={20}
+                  active={isGroupActive(["/laporan", "/riwayat", "/bulanan", "/anggaran", "/tagihan"])}
+                />
                 <span className="text-[11px]">Laporan</span>
               </button>
 
@@ -317,7 +326,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                 onClick={() => navigateArtha("/pengaturan/")}
                 className={navClass(isGroupActive(["/pengaturan"]))}
               >
-                <User className="size-[18px]" strokeWidth={1.65} aria-hidden="true" />
+                <IconNavAkun size={20} active={isGroupActive(["/pengaturan"])} />
                 <span className="text-[11px]">Akun</span>
               </button>
             </div>

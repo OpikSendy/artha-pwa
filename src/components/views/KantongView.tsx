@@ -9,9 +9,9 @@ import {
   Plane,
   PiggyBank,
   Plus,
-  ArrowLeftRight,
   Pencil,
 } from "lucide-react";
+import { IconTabungan, IconTransfer } from "@/components/ui/ArthaIcons";
 import { db, type Pocket } from "@/db/dexie";
 import { createPocket } from "@/services/finance.service";
 import { arthaKeys, invalidateArthaQueries } from "@/lib/query";
@@ -29,6 +29,9 @@ const ICON_OPTIONS = [
 ];
 
 function PocketIcon({ iconId }: { iconId: string }) {
+  if (iconId === "piggy") {
+    return <IconTabungan size={22} />;
+  }
   const found = ICON_OPTIONS.find((item) => item.id === iconId) ?? ICON_OPTIONS[0];
   const IconComp = found.Icon;
   return <IconComp className="size-5" strokeWidth={1.65} aria-hidden="true" />;
@@ -210,7 +213,7 @@ export function KantongView() {
                   disabled={pockets.length < 2}
                   className="inline-flex min-h-11 flex-1 items-center justify-center gap-1.5 rounded-xl border border-[#C9A25D]/70 bg-[#F3EAD8]/50 px-3 text-xs font-semibold text-[#574C43] disabled:opacity-50"
                 >
-                  <ArrowLeftRight className="size-3.5" strokeWidth={1.75} aria-hidden="true" />
+                  <IconTransfer size={16} />
                   Isi Tabungan
                 </button>
                 <button
