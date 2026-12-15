@@ -6,10 +6,11 @@ import {
   type Debt,
   type Pocket,
   type Transaction,
+  type UserProfile,
 } from "../db/dexie";
 
 export interface ArthaBackupPayload {
-  schemaVersion: 2;
+  schemaVersion: 3;
   appName: "ARTHA";
   exportedAt: string;
   data: {
@@ -17,21 +18,23 @@ export interface ArthaBackupPayload {
     transactions: Transaction[];
     debts: Debt[];
     budgets: Budget[];
+    profiles: UserProfile[];
     settings: AppSetting[];
   };
 }
 
 /**
- * Export all local tables into a portable JSON backup payload (schema v2).
+ * Export all local tables into a portable JSON backup payload (schema v3).
  */
 export async function exportBackupPayload(
   database: ArthaLocalDB = db
 ): Promise<ArthaBackupPayload> {
-  const [pockets, transactions, debts, budgets, settings] = await Promise.all([
+  const [pockets, transactions, debts, budgets, profiles, settings] = await Promise.all([
     database.pockets.toArray(),
     database.transactions.toArray(),
     database.debts.toArray(),
     database.budgets.toArray(),
+    database.profiles.toArray(),
     database.settings.toArray(),
   ]);
 
@@ -39,7 +42,7 @@ export async function exportBackupPayload(
   await database.settings.put({ key: "lastBackupAt", value: exportedAt });
 
   return {
-    schemaVersion: 2,
+    schemaVersion: 3,
     appName: "ARTHA",
     exportedAt,
     data: {
@@ -47,18 +50,25 @@ export async function exportBackupPayload(
       transactions,
       debts,
       budgets,
+      profiles,
       settings,
     },
   };
 }
 
 /**
- * Validate and atomically restore a v1 or v2 backup payload into IndexedDB.
+ * Validate and atomically restore a v1, v2, or v3 backup payload into IndexedDB.
  */
 export async function restoreFromBackup(
   rawPayload: unknown,
   database: ArthaLocalDB = db
-): Promise<{ pockets: number; transactions: number; debts: number; budgets: number }> {
+): Promise<{
+  pockets: number;
+  transactions: number;
+  debts: number;
+  budgets: number;
+  profiles: number;
+}> {
   if (!rawPayload || typeof rawPayload !== "object") {
     throw new Error("Format file cadangan tidak valid.");
   }
@@ -70,24 +80,35 @@ export async function restoreFromBackup(
       transactions?: Transaction[];
       debts?: Debt[];
       budgets?: Budget[];
+      profiles?: UserProfile[];
       settings?: AppSetting[];
     };
   };
 
   if (
-    (payload.schemaVersion !== 1 && payload.schemaVersion !== 2) ||
+    (payload.schemaVersion !== 1 &&
+      payload.schemaVersion !== 2 &&
+      payload.schemaVersion !== 3) ||
     payload.appName !== "ARTHA" ||
     !payload.data
   ) {
     throw new Error("File cadangan bukan format ARTHA yang valid.");
   }
 
-  const { pockets, transactions, debts, budgets = [], settings } = payload.data;
+  const {
+    pockets,
+    transactions,
+    debts,
+    budgets = [],
+    profiles = [],
+    settings,
+  } = payload.data;
   if (
     !Array.isArray(pockets) ||
     !Array.isArray(transactions) ||
     !Array.isArray(debts) ||
     !Array.isArray(budgets) ||
+    !Array.isArray(profiles) ||
     !Array.isArray(settings)
   ) {
     throw new Error("Struktur data cadangan tidak lengkap.");
@@ -112,6 +133,7 @@ export async function restoreFromBackup(
       database.transactions,
       database.debts,
       database.budgets,
+      database.profiles,
       database.settings,
     ],
     async () => {
@@ -120,13 +142,18 @@ export async function restoreFromBackup(
         database.transactions.clear(),
         database.debts.clear(),
         database.budgets.clear(),
+        database.profiles.clear(),
         database.settings.clear(),
       ]);
       if (normalizedPockets.length) await database.pockets.bulkAdd(normalizedPockets);
       if (transactions.length) await database.transactions.bulkAdd(transactions);
       if (debts.length) await database.debts.bulkAdd(debts);
       if (budgets.length) await database.budgets.bulkAdd(budgets);
+      if (profiles.length) await database.profiles.bulkAdd(profiles);
       if (settings.length) await database.settings.bulkAdd(settings);
+      // Unlock active session upon intentional restore
+      await database.settings.put({ key: "sessionUnlocked", value: "true" });
+      await database.settings.put({ key: "onboardingSeen", value: "true" });
     }
   );
 
@@ -135,6 +162,7 @@ export async function restoreFromBackup(
     transactions: transactions.length,
     debts: debts.length,
     budgets: budgets.length,
+    profiles: profiles.length,
   };
 }
 

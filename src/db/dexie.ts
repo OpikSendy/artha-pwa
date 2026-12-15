@@ -4,6 +4,21 @@ export type PocketKind = "WALLET" | "SAVINGS";
 export type TransactionType = "INCOME" | "EXPENSE" | "TRANSFER" | "DEBT_PAYMENT";
 export type DebtKind = "PAYABLE" | "RECEIVABLE";
 export type DebtStatus = "OPEN" | "PARTIAL" | "PAID";
+export type AuthProvider = "LOCAL" | "GOOGLE";
+
+export interface UserProfile {
+  id: string;
+  fullName: string;
+  email: string;
+  phone: string;
+  authProvider: AuthProvider;
+  passwordHash: string | null;
+  pinHash: string | null;
+  recoveryCode: string;
+  cycleStartDay: 1 | 25 | 28;
+  monthlyTargetRemaining: number | null;
+  createdAt: string;
+}
 
 export interface Pocket {
   id: string;
@@ -61,6 +76,7 @@ export class ArthaLocalDB extends Dexie {
   transactions!: Table<Transaction, string>;
   debts!: Table<Debt, string>;
   budgets!: Table<Budget, string>;
+  profiles!: Table<UserProfile, string>;
   settings!: Table<AppSetting, string>;
 
   constructor(name = "artha_local_db") {
@@ -90,6 +106,15 @@ export class ArthaLocalDB extends Dexie {
             }
           });
       });
+
+    this.version(3).stores({
+      pockets: "id, kind, sortOrder, isDefault",
+      transactions: "id, type, pocketId, targetPocketId, debtId, yearMonth, occurredAt",
+      debts: "id, kind, status, dueDate",
+      budgets: "id, category, yearMonth, [category+yearMonth]",
+      profiles: "id, email",
+      settings: "key",
+    });
   }
 }
 

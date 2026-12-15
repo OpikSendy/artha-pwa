@@ -11,7 +11,7 @@ function walk(dir: string): string[] {
       results.push(...walk(full));
     } else {
       const rel = "/" + relative(OUT_DIR, full).replace(/\\/g, "/");
-      if (rel !== "/sw.js" && !rel.endsWith(".txt")) {
+      if (rel !== "/sw.js" && rel !== "/icons/artha-logo.jpeg" && !rel.endsWith(".txt")) {
         results.push(rel);
       }
     }

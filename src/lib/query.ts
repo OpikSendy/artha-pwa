@@ -18,6 +18,7 @@ export const arthaKeys = {
   debts: ["artha", "debts"] as const,
   budgets: (yearMonth: string) => ["artha", "budgets", yearMonth] as const,
   report: (yearMonth: string) => ["artha", "report", yearMonth] as const,
+  authState: ["artha", "authState"] as const,
   settings: ["artha", "settings"] as const,
 };
 

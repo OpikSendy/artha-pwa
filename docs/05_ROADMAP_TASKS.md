@@ -78,10 +78,10 @@ Dokumen ini menjadi panduan eksekusi bertahap (*milestone-by-milestone*) untuk m
 ## Milestone 7 (v1.2 Upgrade): Logo Resmi, Splash, Onboarding & Local Auth + Google GIS
 
 ### 7A — Optimasi Logo, Dexie v3 & Auth Service + Unit Test
-- [ ] Proses `public/icons/artha-logo.jpeg` menjadi `artha-emblem.png` (`< 40 KB`) dan perbarui `apple-touch-icon.png`, `icon-192.png`, `icon-512.png` full-bleed tanpa pinggiran putih.
-- [ ] Upgrade `src/db/dexie.ts` ke `version(3)` dengan tabel `profiles` (`cycleStartDay`, `monthlyTargetRemaining`, `passwordHash`, `pinHash`, `recoveryCode`, `authProvider`).
-- [ ] Implementasi `src/services/auth.service.ts` (PBKDF2 Web Crypto, `registerLocalAccount`, `loginWithPassword`, `loginWithPin`, `loginWithGoogleProfile`, `resetPasswordWithRecovery`, `lockSession`) serta perbarui `backup.service.ts` ke `schemaVersion: 3` (kompatibel v1/v2/v3).
-- [ ] Tambah unit test `bun test` untuk hashing PBKDF2, pendaftaran + saldo awal, login sandi/PIN, reset sandi, dan restore v3.
+- [x] Proses `public/icons/artha-logo.jpeg` menjadi `artha-emblem.png` (`< 40 KB`) dan perbarui `apple-touch-icon.png`, `icon-192.png`, `icon-512.png` full-bleed tanpa pinggiran putih.
+- [x] Upgrade `src/db/dexie.ts` ke `version(3)` dengan tabel `profiles` (`cycleStartDay`, `monthlyTargetRemaining`, `passwordHash`, `pinHash`, `recoveryCode`, `authProvider`).
+- [x] Implementasi `src/services/auth.service.ts` (PBKDF2 Web Crypto, `registerLocalAccount`, `loginWithPassword`, `loginWithPin`, `loginWithGoogleProfile`, `resetPasswordWithRecovery`, `lockSession`) serta perbarui `backup.service.ts` ke `schemaVersion: 3` (kompatibel v1/v2/v3).
+- [x] Tambah unit test `bun test` untuk hashing PBKDF2, pendaftaran + saldo awal, login sandi/PIN, reset sandi, dan restore v3.
 
 ### 7B — Splash Screen & 3-Slide Interactive Onboarding
 - [ ] Bangun `SplashScreen.tsx` (Walnut penuh + bingkai emas + emblem resmi + shimmer bar emas).
