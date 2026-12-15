@@ -304,7 +304,7 @@ export function TransactionFormSheet({
             <label className="mb-1.5 block text-xs font-semibold text-[#574C43]">
               {mode === "INCOME" ? "Masuk ke Dompet / Kantong" : "Ambil dari Dompet / Kantong"}
             </label>
-            <div data-testid="pocket-select" className="flex gap-2 overflow-x-auto pb-1">
+            <div data-testid="pocket-select" className="-mx-4 flex gap-2.5 overflow-x-auto px-4 py-2">
               {pockets.map((p) => {
                 const selected = p.id === pocketId;
                 return (

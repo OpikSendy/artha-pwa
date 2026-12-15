@@ -14,7 +14,8 @@ import { deleteTransaction } from "@/services/finance.service";
 import { settleDebt } from "@/services/debt.service";
 import { arthaKeys, invalidateArthaQueries } from "@/lib/query";
 import { formatRupiah, parseRupiahInput } from "@/utils/currency";
-import { formatDateGroupLabel, toDateKey } from "@/utils/date";
+import { formatDateGroupLabel, formatMonthYearLabel, toDateKey } from "@/utils/date";
+import { ArthaSelect } from "@/components/ui/ArthaSelect";
 import { BottomSheet } from "@/components/ui/BottomSheet";
 import { openArthaEditTx } from "@/components/navigation/AppShell";
 
@@ -32,6 +33,7 @@ export function RiwayatView({ initialFilter }: { initialFilter?: string }) {
   const [filter, setFilter] = useState<FilterType>(
     initialFilter === "DEBT" ? "DEBT" : "ALL"
   );
+  const [monthFilter, setMonthFilter] = useState<string>("ALL");
   const [settlingDebt, setSettlingDebt] = useState<Debt | null>(null);
   const [settleAmount, setSettleAmount] = useState(0);
   const [settlePocketId, setSettlePocketId] = useState("");
@@ -57,7 +59,20 @@ export function RiwayatView({ initialFilter }: { initialFilter?: string }) {
 
   const pocketMap = new Map(pockets.map((p) => [p.id, p.name]));
 
+  const availableMonths = Array.from(
+    new Set(transactions.map((tx) => tx.yearMonth))
+  ).sort((a, b) => b.localeCompare(a));
+
+  const monthOptions = [
+    { value: "ALL", label: "Semua Bulan" },
+    ...availableMonths.map((ym) => ({
+      value: ym,
+      label: formatMonthYearLabel(ym),
+    })),
+  ];
+
   const filteredTransactions = transactions.filter((tx) => {
+    if (monthFilter !== "ALL" && tx.yearMonth !== monthFilter) return false;
     if (filter === "ALL") return true;
     if (filter === "DEBT") return tx.type === "DEBT_PAYMENT";
     return tx.type === filter;
@@ -113,13 +128,27 @@ export function RiwayatView({ initialFilter }: { initialFilter?: string }) {
 
   return (
     <div className="space-y-4 pt-2">
-      <header>
+      <header className="flex items-center justify-between gap-2">
         <h1 className="text-[22px] font-bold tracking-[-0.02em] text-[#1F1915]">
           Riwayat Transaksi
         </h1>
+        {filter !== "DEBT" ? (
+          <ArthaSelect
+            ariaLabel="Filter bulan riwayat"
+            testId="month-filter-select"
+            variant="ivory"
+            value={monthFilter}
+            onChange={setMonthFilter}
+            options={monthOptions}
+          />
+        ) : null}
       </header>
 
-      <div className="flex gap-2 overflow-x-auto pb-1" role="tablist" aria-label="Filter riwayat">
+      <div
+        className="-mx-4 flex gap-2.5 overflow-x-auto px-4 py-2"
+        role="tablist"
+        aria-label="Filter riwayat"
+      >
         {FILTERS.map((f) => {
           const active = filter === f.id;
           return (

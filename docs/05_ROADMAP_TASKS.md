@@ -68,6 +68,7 @@ Dokumen ini menjadi panduan eksekusi bertahap (*milestone-by-milestone*) untuk m
 - [x] Terapkan global No-Scrollbar CSS, `@tanstack/react-query`, serta navigasi SPA No-Reload di `AppShell`.
 
 ### 6D — Anggaran, Tagihan, Laporan, Filter Bulan Riwayat & Verifikasi v1.1
-- [ ] Bangun `/anggaran/` (batas kategori + peringatan > 85%), `/tagihan/` (utang/piutang/tagihan), dan `/laporan/` (ringkasan kategori & Savings Rate %).
-- [ ] Perbarui `/riwayat/` dengan **Filter Bulan (`Desember ▾`)** dan tap item untuk Edit/Hapus.
-- [ ] Verifikasi `bun test`, `bun run build`, serta uji end-to-end Playwright seluruh layar v1.1 pada viewport iPhone X (`375x812`).
+- [x] Bangun `/anggaran/` (batas kategori + peringatan >= 85%), `/tagihan/` (utang/piutang/tagihan), dan `/laporan/` (ringkasan kategori & Savings Rate %).
+- [x] Perbarui `/riwayat/` dengan **Filter Bulan (`Semua Bulan` / `Desember 2026`)** dan tap item untuk Edit/Hapus.
+- [x] Bangun `<ArthaSelect />` custom dropdown dan perbesar padding/gap bar chip horizontal.
+- [x] Verifikasi `bun test`, `bun run build`, serta uji end-to-end Playwright seluruh layar v1.1 pada viewport iPhone X (`375x812`).

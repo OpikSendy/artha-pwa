@@ -9,6 +9,7 @@ import { navigateArtha } from "@/lib/navigation";
 import { formatRupiah } from "@/utils/currency";
 import { formatMonthYearLabel, toYearMonth } from "@/utils/date";
 import { MonthlyDetailSheet } from "@/components/dashboard/MonthlyDetailSheet";
+import { ArthaSelect } from "@/components/ui/ArthaSelect";
 
 export function BulananView() {
   const currentYear = new Date().getFullYear();
@@ -40,19 +41,14 @@ export function BulananView() {
           </h1>
         </div>
 
-        <select
-          aria-label="Pilih tahun"
-          data-testid="year-pill-select"
-          value={year}
-          onChange={(e) => setYear(Number(e.target.value))}
-          className="min-h-11 rounded-full border border-[#C9A25D] bg-gradient-to-b from-[#DFC082] to-[#B88E46] px-3.5 text-sm font-bold text-[#1F1915] tabular-nums outline-none"
-        >
-          {yearOptions.map((y) => (
-            <option key={y} value={y}>
-              {y}
-            </option>
-          ))}
-        </select>
+        <ArthaSelect
+          ariaLabel="Pilih tahun"
+          testId="year-pill-select"
+          variant="gold"
+          value={String(year)}
+          onChange={(val) => setYear(Number(val))}
+          options={yearOptions.map((y) => ({ value: String(y), label: String(y) }))}
+        />
       </header>
 
       <section data-testid="monthly-page-list" className="space-y-3">

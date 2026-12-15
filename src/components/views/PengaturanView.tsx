@@ -32,7 +32,7 @@ export function PengaturanView() {
 
   const { data: lastBackupSetting } = useQuery({
     queryKey: [...arthaKeys.settings, "lastBackupAt"],
-    queryFn: () => db.settings.get("lastBackupAt"),
+    queryFn: async () => (await db.settings.get("lastBackupAt")) ?? null,
   });
 
   const lastBackupText = lastBackupSetting?.value

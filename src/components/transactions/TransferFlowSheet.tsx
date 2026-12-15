@@ -170,7 +170,7 @@ export function TransferFlowSheet({
             <p className="mb-1.5 text-xs font-bold text-[#574C43]">
               1. Sumber Dana Asal
             </p>
-            <div className="flex gap-2 overflow-x-auto pb-1">
+            <div className="-mx-4 flex gap-2.5 overflow-x-auto px-4 py-2">
               {pockets.map((p) => (
                 <button
                   key={p.id}
