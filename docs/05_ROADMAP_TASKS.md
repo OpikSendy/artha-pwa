@@ -84,9 +84,9 @@ Dokumen ini menjadi panduan eksekusi bertahap (*milestone-by-milestone*) untuk m
 - [x] Tambah unit test `bun test` untuk hashing PBKDF2, pendaftaran + saldo awal, login sandi/PIN, reset sandi, dan restore v3.
 
 ### 7B — Splash Screen & 3-Slide Interactive Onboarding
-- [ ] Bangun `SplashScreen.tsx` (Walnut penuh + bingkai emas + emblem resmi + shimmer bar emas).
-- [ ] Bangun `OnboardingView.tsx` (3 slide interaktif dengan tombol `Lewati`, indikator 3 titik emas, `Lanjut`, `Daftar Sekarang`, dan `Masuk`).
-- [ ] Integrasikan Auth Gate di `AppShell.tsx` (menyembunyikan Bottom Dock & Center FAB saat di Splash/Onboarding/Login/Daftar).
+- [x] Bangun `SplashScreen.tsx` (Walnut penuh + bingkai emas + emblem resmi + shimmer bar emas).
+- [x] Bangun `OnboardingView.tsx` (3 slide interaktif dengan tombol `Lewati`, indikator 3 titik emas, `Lanjut`, `Daftar Sekarang`, dan `Masuk`).
+- [x] Integrasikan Auth Gate di `AppShell.tsx` (menyembunyikan Bottom Dock & Center FAB saat di Splash/Onboarding/Login/Daftar).
 
 ### 7C — Halaman Masuk (`Selamat Datang`), PIN 6 Digit, Google GIS & Wizard Daftar 3 Langkah
 - [ ] Bangun `LoginView.tsx` (Email/Kata Sandi, `Lupa Kata Sandi?`, **Masuk dengan Google** via `NEXT_PUBLIC_GOOGLE_CLIENT_ID` saat online, dan **Pulihkan dari Cadangan (.json)** saat offline).

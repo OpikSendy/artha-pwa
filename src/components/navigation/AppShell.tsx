@@ -5,7 +5,8 @@ import { usePathname } from "next/navigation";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { Home, Wallet, Plus, BarChart3, User } from "lucide-react";
 import { ensureInitialSeed } from "@/db/seed";
-import type { Transaction } from "@/db/dexie";
+import type { Transaction, UserProfile } from "@/db/dexie";
+import { getAuthState } from "@/services/auth.service";
 import { invalidateArthaQueries, queryClient } from "@/lib/query";
 import { navigateArtha, normalizeArthaPath } from "@/lib/navigation";
 import {
@@ -23,6 +24,10 @@ import { PengaturanView } from "@/components/views/PengaturanView";
 import { AnggaranView } from "@/components/views/AnggaranView";
 import { TagihanView } from "@/components/views/TagihanView";
 import { LaporanView } from "@/components/views/LaporanView";
+import { SplashScreen } from "@/components/auth/SplashScreen";
+import { OnboardingView } from "@/components/auth/OnboardingView";
+import { LoginView } from "@/components/auth/LoginView";
+import { RegisterWizardView } from "@/components/auth/RegisterWizardView";
 
 export function openArthaSheet(mode: Exclude<SheetMode, null>) {
   window.dispatchEvent(new CustomEvent("artha:open-sheet", { detail: { mode } }));
@@ -38,6 +43,12 @@ export function openArthaTransferTo(targetId: string) {
   );
 }
 
+export function refreshArthaAuth() {
+  window.dispatchEvent(new CustomEvent("artha:auth-changed"));
+}
+
+type GateStage = "splash" | "onboarding" | "login" | "register" | "app";
+
 export function AppShell({ children }: { children: ReactNode }) {
   const initialPathname = usePathname();
   const [currentRoute, setCurrentRoute] = useState(() =>
@@ -48,10 +59,34 @@ export function AppShell({ children }: { children: ReactNode }) {
   const [editingTx, setEditingTx] = useState<Transaction | null>(null);
   const [transferTargetId, setTransferTargetId] = useState<string | null>(null);
 
+  const [gateStage, setGateStage] = useState<GateStage>("splash");
+  const [profile, setProfile] = useState<UserProfile | null>(null);
+
+  async function evaluateAuthGate(isBoot = false) {
+    const startMs = Date.now();
+    await ensureInitialSeed().catch(() => undefined);
+    const state = await getAuthState();
+    setProfile(state.profile);
+
+    if (isBoot) {
+      const elapsed = Date.now() - startMs;
+      if (elapsed < 550) {
+        await new Promise((r) => setTimeout(r, 550 - elapsed));
+      }
+    }
+
+    if (!state.profile) {
+      setGateStage(state.onboardingSeen ? "login" : "onboarding");
+    } else if (!state.sessionUnlocked) {
+      setGateStage("login");
+    } else {
+      setGateStage("app");
+    }
+    await invalidateArthaQueries();
+  }
+
   useEffect(() => {
-    ensureInitialSeed()
-      .then(() => invalidateArthaQueries())
-      .catch(() => undefined);
+    evaluateAuthGate(true).catch(() => setGateStage("onboarding"));
 
     const syncFromLocation = () => {
       setCurrentRoute(normalizeArthaPath(window.location.pathname));
@@ -86,15 +121,21 @@ export function AppShell({ children }: { children: ReactNode }) {
       }
     };
 
+    const handleAuthChanged = () => {
+      evaluateAuthGate(false).catch(() => undefined);
+    };
+
     syncFromLocation();
     window.addEventListener("popstate", syncFromLocation);
     window.addEventListener("artha:navigate", handleNavigate);
     window.addEventListener("artha:open-sheet", handleOpenSheet);
+    window.addEventListener("artha:auth-changed", handleAuthChanged);
 
     return () => {
       window.removeEventListener("popstate", syncFromLocation);
       window.removeEventListener("artha:navigate", handleNavigate);
       window.removeEventListener("artha:open-sheet", handleOpenSheet);
+      window.removeEventListener("artha:auth-changed", handleAuthChanged);
     };
   }, []);
 
@@ -132,117 +173,136 @@ export function AppShell({ children }: { children: ReactNode }) {
 
   return (
     <QueryClientProvider client={queryClient}>
-      <div className="mx-auto flex min-h-dvh max-w-[430px] flex-col">
-        <main className="safe-top flex-1 px-4 pb-28">
-          {renderView()}
-          <div className="sr-only">{children}</div>
-        </main>
+      {gateStage === "splash" ? (
+        <SplashScreen />
+      ) : gateStage === "onboarding" ? (
+        <OnboardingView
+          onRegister={() => setGateStage("register")}
+          onLogin={() => setGateStage("login")}
+        />
+      ) : gateStage === "login" ? (
+        <LoginView
+          onGotoRegister={() => setGateStage("register")}
+          onSuccess={() => evaluateAuthGate(false)}
+        />
+      ) : gateStage === "register" ? (
+        <RegisterWizardView
+          onBackToLogin={() => setGateStage("login")}
+          onSuccess={() => evaluateAuthGate(false)}
+        />
+      ) : (
+        <div className="mx-auto flex min-h-dvh max-w-[430px] flex-col" data-user-name={profile?.fullName ?? ""}>
+          <main className="safe-top flex-1 px-4 pb-28">
+            {renderView()}
+            <div className="sr-only">{children}</div>
+          </main>
 
-        <nav
-          aria-label="Navigasi utama"
-          data-testid="bottom-nav"
-          className="safe-bottom fixed inset-x-0 bottom-0 z-30 mx-auto max-w-[430px] border-t border-[#E2D7C5] bg-[#FFFDF9]/95 backdrop-blur-sm shadow-[0_-4px_16px_rgba(31,25,21,0.05)]"
-        >
-          <div className="grid h-16 grid-cols-5 items-center px-2">
-            <button
-              type="button"
-              data-testid="nav-beranda"
-              onClick={() => navigateArtha("/")}
-              className={navClass(isGroupActive(["/"]))}
-            >
-              <Home className="size-[18px]" strokeWidth={1.65} aria-hidden="true" />
-              <span className="text-[11px]">Beranda</span>
-            </button>
-
-            <button
-              type="button"
-              data-testid="nav-tabungan"
-              onClick={() => navigateArtha("/kantong/")}
-              className={navClass(isGroupActive(["/kantong", "/dompet"]))}
-            >
-              <Wallet className="size-[18px]" strokeWidth={1.65} aria-hidden="true" />
-              <span className="text-[11px]">Tabungan</span>
-            </button>
-
-            <div className="flex items-center justify-center">
+          <nav
+            aria-label="Navigasi utama"
+            data-testid="bottom-nav"
+            className="safe-bottom fixed inset-x-0 bottom-0 z-30 mx-auto max-w-[430px] border-t border-[#E2D7C5] bg-[#FFFDF9]/95 backdrop-blur-sm shadow-[0_-4px_16px_rgba(31,25,21,0.05)]"
+          >
+            <div className="grid h-16 grid-cols-5 items-center px-2">
               <button
                 type="button"
-                data-testid="center-fab-btn"
-                aria-label={isSheetOpen ? "Tutup catat transaksi" : "Catat transaksi baru"}
-                aria-expanded={isSheetOpen}
-                onClick={() => {
-                  setEditingTx(null);
-                  setTransferTargetId(null);
-                  setActiveSheet((prev) => (prev ? null : "EXPENSE"));
-                }}
-                className="center-fab -mt-7 flex size-14 items-center justify-center rounded-full text-[#E7C37A] ring-4 ring-[#FFFDF9] transition-transform duration-150 active:scale-95"
+                data-testid="nav-beranda"
+                onClick={() => navigateArtha("/")}
+                className={navClass(isGroupActive(["/"]))}
               >
-                <Plus
-                  className={`size-6 transition-transform duration-200 ${
-                    isSheetOpen ? "rotate-45" : "rotate-0"
-                  }`}
-                  strokeWidth={2.2}
-                  aria-hidden="true"
-                />
+                <Home className="size-[18px]" strokeWidth={1.65} aria-hidden="true" />
+                <span className="text-[11px]">Beranda</span>
+              </button>
+
+              <button
+                type="button"
+                data-testid="nav-tabungan"
+                onClick={() => navigateArtha("/kantong/")}
+                className={navClass(isGroupActive(["/kantong", "/dompet"]))}
+              >
+                <Wallet className="size-[18px]" strokeWidth={1.65} aria-hidden="true" />
+                <span className="text-[11px]">Tabungan</span>
+              </button>
+
+              <div className="flex items-center justify-center">
+                <button
+                  type="button"
+                  data-testid="center-fab-btn"
+                  aria-label={isSheetOpen ? "Tutup catat transaksi" : "Catat transaksi baru"}
+                  aria-expanded={isSheetOpen}
+                  onClick={() => {
+                    setEditingTx(null);
+                    setTransferTargetId(null);
+                    setActiveSheet((prev) => (prev ? null : "EXPENSE"));
+                  }}
+                  className="center-fab -mt-7 flex size-14 items-center justify-center rounded-full text-[#E7C37A] ring-4 ring-[#FFFDF9] transition-transform duration-150 active:scale-95"
+                >
+                  <Plus
+                    className={`size-6 transition-transform duration-200 ${
+                      isSheetOpen ? "rotate-45" : "rotate-0"
+                    }`}
+                    strokeWidth={2.2}
+                    aria-hidden="true"
+                  />
+                </button>
+              </div>
+
+              <button
+                type="button"
+                data-testid="nav-laporan"
+                onClick={() => navigateArtha("/laporan/")}
+                className={navClass(
+                  isGroupActive(["/laporan", "/riwayat", "/bulanan", "/anggaran", "/tagihan"])
+                )}
+              >
+                <BarChart3 className="size-[18px]" strokeWidth={1.65} aria-hidden="true" />
+                <span className="text-[11px]">Laporan</span>
+              </button>
+
+              <button
+                type="button"
+                data-testid="nav-akun"
+                onClick={() => navigateArtha("/pengaturan/")}
+                className={navClass(isGroupActive(["/pengaturan"]))}
+              >
+                <User className="size-[18px]" strokeWidth={1.65} aria-hidden="true" />
+                <span className="text-[11px]">Akun</span>
               </button>
             </div>
+          </nav>
 
-            <button
-              type="button"
-              data-testid="nav-laporan"
-              onClick={() => navigateArtha("/laporan/")}
-              className={navClass(
-                isGroupActive(["/laporan", "/riwayat", "/bulanan", "/anggaran", "/tagihan"])
-              )}
-            >
-              <BarChart3 className="size-[18px]" strokeWidth={1.65} aria-hidden="true" />
-              <span className="text-[11px]">Laporan</span>
-            </button>
+          <TransactionFormSheet
+            mode={activeSheet === "EXPENSE" || activeSheet === "INCOME" ? activeSheet : null}
+            editingTx={editingTx}
+            onClose={() => {
+              setActiveSheet(null);
+              setEditingTx(null);
+            }}
+            onSwitchMode={(next) => {
+              setEditingTx(null);
+              setActiveSheet(next);
+            }}
+          />
 
-            <button
-              type="button"
-              data-testid="nav-akun"
-              onClick={() => navigateArtha("/pengaturan/")}
-              className={navClass(isGroupActive(["/pengaturan"]))}
-            >
-              <User className="size-[18px]" strokeWidth={1.65} aria-hidden="true" />
-              <span className="text-[11px]">Akun</span>
-            </button>
-          </div>
-        </nav>
+          <TransferFlowSheet
+            open={activeSheet === "TRANSFER"}
+            initialTargetId={transferTargetId}
+            onClose={() => {
+              setActiveSheet(null);
+              setTransferTargetId(null);
+            }}
+            onSwitchMode={(next) => {
+              setTransferTargetId(null);
+              setActiveSheet(next);
+            }}
+          />
 
-        <TransactionFormSheet
-          mode={activeSheet === "EXPENSE" || activeSheet === "INCOME" ? activeSheet : null}
-          editingTx={editingTx}
-          onClose={() => {
-            setActiveSheet(null);
-            setEditingTx(null);
-          }}
-          onSwitchMode={(next) => {
-            setEditingTx(null);
-            setActiveSheet(next);
-          }}
-        />
-
-        <TransferFlowSheet
-          open={activeSheet === "TRANSFER"}
-          initialTargetId={transferTargetId}
-          onClose={() => {
-            setActiveSheet(null);
-            setTransferTargetId(null);
-          }}
-          onSwitchMode={(next) => {
-            setTransferTargetId(null);
-            setActiveSheet(next);
-          }}
-        />
-
-        <DebtFormSheet
-          open={activeSheet === "DEBT"}
-          onClose={() => setActiveSheet(null)}
-          onSwitchMode={(next) => setActiveSheet(next)}
-        />
-      </div>
+          <DebtFormSheet
+            open={activeSheet === "DEBT"}
+            onClose={() => setActiveSheet(null)}
+            onSwitchMode={(next) => setActiveSheet(next)}
+          />
+        </div>
+      )}
     </QueryClientProvider>
   );
 }
