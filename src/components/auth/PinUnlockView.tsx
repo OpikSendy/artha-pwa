@@ -42,7 +42,7 @@ export function PinUnlockView({
   }
 
   return (
-    <section
+    <main
       data-testid="pin-unlock-view"
       className="safe-top safe-bottom mx-auto flex min-h-dvh max-w-[430px] flex-col items-center justify-between bg-[#F7F3EC] px-6 py-10"
     >
@@ -130,6 +130,6 @@ export function PinUnlockView({
           Masuk dengan Kata Sandi
         </button>
       </div>
-    </section>
+    </main>
   );
 }

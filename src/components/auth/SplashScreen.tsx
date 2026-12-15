@@ -26,7 +26,7 @@ export function SplashScreen() {
   }, []);
 
   return (
-    <section
+    <main
       data-testid="splash-screen"
       aria-label="Memuat ARTHA"
       className="relative mx-auto flex min-h-dvh max-w-[430px] flex-col items-center justify-between px-6 py-12 text-[#FFFDF9]"
@@ -73,6 +73,6 @@ export function SplashScreen() {
           />
         </div>
       </div>
-    </section>
+    </main>
   );
 }

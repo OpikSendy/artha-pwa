@@ -29,11 +29,14 @@ const FILTERS: { id: FilterType; label: string }[] = [
   { id: "DEBT", label: "Utang / Piutang" },
 ];
 
+const PAGE_SIZE = 40;
+
 export function RiwayatView({ initialFilter }: { initialFilter?: string }) {
   const [filter, setFilter] = useState<FilterType>(
     initialFilter === "DEBT" ? "DEBT" : "ALL"
   );
   const [monthFilter, setMonthFilter] = useState<string>("ALL");
+  const [visibleCount, setVisibleCount] = useState<number>(PAGE_SIZE);
   const [settlingDebt, setSettlingDebt] = useState<Debt | null>(null);
   const [settleAmount, setSettleAmount] = useState(0);
   const [settlePocketId, setSettlePocketId] = useState("");
@@ -85,8 +88,11 @@ export function RiwayatView({ initialFilter }: { initialFilter?: string }) {
     .filter((tx) => tx.type === "EXPENSE")
     .reduce((acc, tx) => acc + tx.amount, 0);
 
+  const visibleTransactions = filteredTransactions.slice(0, visibleCount);
+  const hasMore = filteredTransactions.length > visibleCount;
+
   const grouped = new Map<string, Transaction[]>();
-  for (const tx of filteredTransactions) {
+  for (const tx of visibleTransactions) {
     const dayKey = toDateKey(tx.occurredAt);
     const arr = grouped.get(dayKey) ?? [];
     arr.push(tx);
@@ -138,7 +144,10 @@ export function RiwayatView({ initialFilter }: { initialFilter?: string }) {
             testId="month-filter-select"
             variant="ivory"
             value={monthFilter}
-            onChange={setMonthFilter}
+            onChange={(val) => {
+              setMonthFilter(val);
+              setVisibleCount(PAGE_SIZE);
+            }}
             options={monthOptions}
           />
         ) : null}
@@ -158,7 +167,10 @@ export function RiwayatView({ initialFilter }: { initialFilter?: string }) {
               role="tab"
               aria-selected={active}
               data-testid={`filter-chip-${f.id.toLowerCase()}`}
-              onClick={() => setFilter(f.id)}
+              onClick={() => {
+                setFilter(f.id);
+                setVisibleCount(PAGE_SIZE);
+              }}
               className={`min-h-11 shrink-0 rounded-full border px-4 text-xs font-semibold transition-colors ${
                 active
                   ? "border-[#8C6223] bg-[#8C6223] text-[#FFFDF9]"
@@ -353,6 +365,17 @@ export function RiwayatView({ initialFilter }: { initialFilter?: string }) {
               </div>
             </section>
           ))}
+
+          {hasMore ? (
+            <button
+              type="button"
+              data-testid="load-more-tx-btn"
+              onClick={() => setVisibleCount((c) => c + PAGE_SIZE)}
+              className="min-h-12 w-full rounded-2xl border border-[#C9A25D] bg-[#FFFDF9] text-xs font-bold text-[#574C43] active:scale-[0.98]"
+            >
+              Muat Lebih Banyak ({filteredTransactions.length - visibleCount} lagi)
+            </button>
+          ) : null}
         </div>
       )}
 

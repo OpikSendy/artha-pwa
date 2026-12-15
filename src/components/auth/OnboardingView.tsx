@@ -45,7 +45,7 @@ export function OnboardingView({ onRegister, onLogin }: OnboardingViewProps) {
   }
 
   return (
-    <section
+    <main
       data-testid="onboarding-view"
       className="safe-top safe-bottom mx-auto flex min-h-dvh max-w-[430px] flex-col justify-between bg-[#F7F3EC] px-6 py-5"
     >
@@ -152,7 +152,7 @@ export function OnboardingView({ onRegister, onLogin }: OnboardingViewProps) {
       </div>
 
       <footer className="space-y-5 pb-2">
-        <div className="flex items-center justify-center gap-2" aria-label="Progres slide">
+        <div className="flex items-center justify-center gap-1" aria-label="Progres slide">
           {SLIDES.map((_, idx) => {
             const active = idx === step;
             return (
@@ -161,10 +161,14 @@ export function OnboardingView({ onRegister, onLogin }: OnboardingViewProps) {
                 type="button"
                 aria-label={`Slide ${idx + 1}`}
                 onClick={() => setStep(idx)}
-                className={`h-2 rounded-full transition-all ${
-                  active ? "w-6 bg-[#C9A25D]" : "w-2 bg-[#DECBB3]"
-                }`}
-              />
+                className="flex min-h-11 min-w-11 items-center justify-center"
+              >
+                <span
+                  className={`block h-2 rounded-full transition-all ${
+                    active ? "w-6 bg-[#C9A25D]" : "w-2 bg-[#DECBB3]"
+                  }`}
+                />
+              </button>
             );
           })}
         </div>
@@ -199,6 +203,6 @@ export function OnboardingView({ onRegister, onLogin }: OnboardingViewProps) {
           </div>
         )}
       </footer>
-    </section>
+    </main>
   );
 }
