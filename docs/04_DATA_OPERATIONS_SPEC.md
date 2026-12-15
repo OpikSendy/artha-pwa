@@ -1,100 +1,99 @@
-# 04 — Local Service & Backup Contract Specification: ARTHA
+# 04 — Local Service & Backup Contract Specification: ARTHA (v1.1)
 
-Karena ARTHA beroperasi **100% offline tanpa backend REST API**, kontrak modul berikut mendefinisikan **Local Finance Service Layer** (TypeScript) serta format **Backup JSON** yang menjadi pengganti kontrak API tradisional.
+Dokumen ini mendefinisikan kontrak fungsi pada **Local Service Layer** (TypeScript) untuk mendukung seluruh fitur **v1.1**.
 
 ---
 
 ## 1. Finance Service (`src/services/finance.service.ts`)
 
 ### `recordTransaction(input)`
-Mencatat Pemasukan (`INCOME`), Pengeluaran (`EXPENSE`), atau Pindah Kantong (`TRANSFER`) secara atomik.
+Mencatat `INCOME`, `EXPENSE`, atau `TRANSFER` (antar `WALLET` maupun `SAVINGS`) secara atomik.
+
+### `updateTransaction(transactionId, patch)` *(Baru di v1.1)*
+Mengedit transaksi yang sudah tercatat (`INCOME`, `EXPENSE`, `TRANSFER`):
 - **Input**:
   ```typescript
-  interface RecordTransactionInput {
-    type: 'INCOME' | 'EXPENSE' | 'TRANSFER';
+  interface UpdateTransactionInput {
+    type: "INCOME" | "EXPENSE" | "TRANSFER";
     amount: number; // integer > 0
     category: string;
     note?: string;
     pocketId: string;
-    targetPocketId?: string | null; // wajib jika type === 'TRANSFER'
-    occurredAt: string; // ISO string
-  }
-  ```
-- **Validasi**:
-  - `amount` harus bilangan bulat positif (`> 0`).
-  - Jika `type === 'TRANSFER'`, `targetPocketId` wajib ada dan tidak boleh sama dengan `pocketId`.
-- **Output**: `{ transaction: Transaction; updatedPockets: Pocket[] }`.
-
-### `getMonthlySummaries(year: number)`
-Menghasilkan data untuk **Card Sisa Uang Tiap Bulan** pada halaman Beranda.
-- **Input**: `year: number` (mis. `2026`).
-- **Logika Agregasi**:
-  - Query `transactions` berdasarkan `yearMonth` (`"2026-01"` s.d. `"2026-12"`).
-  - Hanya menghitung `INCOME` dan `EXPENSE` (tidak termasuk `TRANSFER` internal antar kantong).
-  - Menghitung:
-    - `totalIncome`: jumlah seluruh `INCOME` bulan tersebut.
-    - `totalExpense`: jumlah seluruh `EXPENSE` bulan tersebut.
-    - `remaining`: `totalIncome - totalExpense`.
-    - `ratio`: persentase sisa terhadap pemasukan (`0` s.d. `100`) untuk progress bar.
-    - `badge`: `'Aktif'` (bulan berjalan), `'Hemat'` (`remaining > 0` dan rasio sisa >= 30%), atau `'Defisit'` (`remaining < 0`).
-- **Output**: `MonthlySummary[]` terurut dari bulan terbaru ke terlama.
-
-### `deleteTransaction(transactionId: string)`
-Menghapus transaksi dan mengembalikan saldo kantong ke kondisi sebelum transaksi tercatat.
-
----
-
-## 2. Debt Service (`src/services/debt.service.ts`)
-
-### `createDebt(input)`
-Mencatat utang (`PAYABLE`) atau piutang (`RECEIVABLE`) baru.
-- **Input**:
-  ```typescript
-  interface CreateDebtInput {
-    kind: 'PAYABLE' | 'RECEIVABLE';
-    personName: string; // mis. "Cut Mutia"
-    totalAmount: number;
-    dueDate?: string | null;
-    note?: string;
-  }
-  ```
-
-### `settleDebt(input)`
-Mencatat cicilan atau pelunasan utang/piutang.
-- **Input**:
-  ```typescript
-  interface SettleDebtInput {
-    debtId: string;
-    amount: number; // tidak boleh melebihi remainingAmount
-    pocketId: string; // kantong yang dipakai bayar / menerima dana
+    targetPocketId?: string | null;
     occurredAt: string;
   }
   ```
-- **Efek Atomik**:
-  - Jika `kind === 'PAYABLE'` (bayar utang) -> saldo `pocketId` berkurang.
-  - Jika `kind === 'RECEIVABLE'` (terima pelunasan piutang) -> saldo `pocketId` bertambah.
-  - `remainingAmount` berkurang; jika `0`, status menjadi `'PAID'`.
+- **Alur Atomik**:
+  1. Validasi `amount > 0` dan aturan `TRANSFER`.
+  2. Ambil record lama dari `transactions`; balikkan mutasi saldonya pada `pockets`.
+  3. Terapkan mutasi saldo baru pada `pockets` (`pocketId` & `targetPocketId`).
+  4. Simpan record baru beserta `yearMonth` hasil pembaruan tanggal.
+
+### `createPocket(input)`
+Mendukung parameter `kind: "WALLET" | "SAVINGS"` (default `"SAVINGS"` jika tidak diisi).
+
+### `getMonthlySummaries(year, database?, referenceNow?)`
+Menghasilkan daftar kartu bulanan untuk Beranda (2 terbaru) dan `/bulanan/` (seluruh bulan di tahun terpilih).
 
 ---
 
-## 3. Backup & Restore Contract (`src/services/backup.service.ts`)
+## 2. Budget & Report Service (`src/services/budget.service.ts`) *(Baru di v1.1)*
 
-### Format File Export (`artha-backup-YYYY-MM-DD.json`)
+### `upsertBudget(input)`
+Menyimpan atau memperbarui batas anggaran bulanan untuk kategori tertentu:
+```typescript
+interface UpsertBudgetInput {
+  category: string;
+  yearMonth: string; // "YYYY-MM"
+  limitAmount: number; // integer > 0
+}
+```
+
+### `getBudgetStatuses(yearMonth)`
+Menghitung realisasi pengeluaran per kategori pada bulan `yearMonth` terhadap target `limitAmount`:
+- **Output**:
+  ```typescript
+  interface BudgetStatus {
+    budget: Budget;
+    spent: number;
+    remaining: number;
+    usagePercent: number;
+    isWarning: boolean; // true jika usagePercent >= 85
+    isExceeded: boolean; // true jika spent > limitAmount
+  }
+  ```
+
+### `getCategoryReport(yearMonth)`
+Menghasilkan komposisi pengeluaran per kategori, total pemasukan, total pengeluaran, serta `savingsRatePercent` (`Math.round(((income - expense) / income) * 100)`) untuk halaman `/laporan/`.
+
+---
+
+## 3. Debt Service (`src/services/debt.service.ts`)
+Tetap menggunakan `createDebt(input)` dan `settleDebt(input)` secara atomik untuk halaman `/tagihan/` dan tab Utang di `Catat Transaksi v1.1`.
+
+---
+
+## 4. Backup & Restore Contract v2 (`src/services/backup.service.ts`)
+
+### Format Export (`schemaVersion: 2`)
 ```json
 {
-  "schemaVersion": 1,
+  "schemaVersion": 2,
   "appName": "ARTHA",
-  "exportedAt": "2026-12-14T16:55:00.000Z",
+  "exportedAt": "2026-12-15T09:15:00.000Z",
   "data": {
     "pockets": [],
     "transactions": [],
     "debts": [],
+    "budgets": [],
     "settings": []
   }
 }
 ```
 
-### Aturan `restoreFromBackup(jsonPayload)`
-1. Validasi keberadaan `schemaVersion === 1`, `appName === "ARTHA"`, dan seluruh array (`pockets`, `transactions`, `debts`).
-2. Jika valid, jalankan `db.transaction('rw', ...)` untuk `clear()` seluruh tabel lalu `bulkAdd()` data dari file backup secara atomik (jika gagal di tengah, rollback otomatis sehingga data lama tidak hilang).
-3. Catat timestamp `lastBackupAt` di `settings` agar pengguna tahu kapan terakhir kali melakukan backup.
+### Aturan Backward-Compatibility `restoreFromBackup(rawPayload)`
+1. Menerima baik `schemaVersion === 1` maupun `schemaVersion === 2` milik `appName === "ARTHA"`.
+2. Jika file berasal dari `schemaVersion === 1`:
+   - Otomatis menormalkan setiap item `pockets` dengan `kind: pocket.isDefault ? "WALLET" : "SAVINGS"`.
+   - Mengisi `budgets: []` secara otomatis.
+3. Seluruh tabel (`pockets`, `transactions`, `debts`, `budgets`, `settings`) di-clear dan di-bulkAdd di dalam satu `db.transaction("rw", ...)`.

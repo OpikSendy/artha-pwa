@@ -1,6 +1,6 @@
-# 03 — Database ERD & Local Storage Schema: ARTHA
+# 03 — Database ERD & Local Storage Schema: ARTHA (v1.1 / Dexie v2)
 
-Karena ARTHA berjalan **100% offline di iPhone X**, seluruh data disimpan di **IndexedDB** menggunakan **Dexie.js** (`ArthaLocalDB`). Semua nominal uang disimpan sebagai **integer Rupiah** (tanpa desimal mengambang) untuk menjamin akurasi kalkulasi.
+ARTHA v1.1 menggunakan **Dexie.js v2** di atas IndexedDB lokal perangkat. Skema ini tetap kompatibel mundur (*backward-compatible*) dengan data v1.0 melalui hook `.upgrade()`.
 
 ---
 
@@ -13,11 +13,12 @@ erDiagram
 
     POCKETS {
         string id PK "UUID v4"
-        string name "Nama kantong (mis. Dana Darurat)"
+        string name "Nama pos (mis. ShopeePay, Dana Darurat)"
+        string kind "WALLET (Sumber Dana) | SAVINGS (Kantong Target)"
         string icon "Nama ikon Lucide"
         number balance "Saldo saat ini (integer IDR)"
-        number targetAmount "Target nominal (nullable)"
-        boolean isDefault "True untuk Saldo Utama / Operasional"
+        number targetAmount "Target nominal (nullable, khusus SAVINGS)"
+        boolean isDefault "True untuk Operasional / Rekening Utama"
         number sortOrder "Urutan tampil"
         string createdAt "ISO 8601 timestamp"
     }
@@ -26,10 +27,10 @@ erDiagram
         string id PK "UUID v4"
         string type "INCOME | EXPENSE | TRANSFER | DEBT_PAYMENT"
         number amount "Nominal > 0 (integer IDR)"
-        string category "Kategori (Makan, Gaji, Transport, dll)"
+        string category "Kategori (Makan, Belanja, Transport, Gaji, dll)"
         string note "Catatan opsional"
-        string pocketId FK "Kantong sumber / penerima"
-        string targetPocketId FK "Kantong tujuan (khusus TRANSFER)"
+        string pocketId FK "Dompet / Kantong sumber atau penerima"
+        string targetPocketId FK "Dompet / Kantong tujuan (khusus TRANSFER)"
         string debtId FK "Referensi utang/piutang (opsional)"
         string occurredAt "ISO 8601 tanggal transaksi"
         string yearMonth "Index YYYY-MM (mis. 2026-12)"
@@ -48,6 +49,14 @@ erDiagram
         string createdAt "ISO 8601 timestamp"
     }
 
+    BUDGETS {
+        string id PK "UUID v4"
+        string category "Kategori pengeluaran (mis. Makan)"
+        string yearMonth "YYYY-MM"
+        number limitAmount "Batas anggaran bulanan (integer IDR)"
+        string createdAt "ISO 8601 timestamp"
+    }
+
     APP_SETTINGS {
         string key PK "Konfigurasi lokal"
         string value "JSON string value"
@@ -56,19 +65,16 @@ erDiagram
 
 ---
 
-## 2. Dexie.js Table & Index Definitions
+## 2. Dexie.js v2 Table, Index & Upgrade Definition
 
 ```typescript
 // src/db/dexie.ts
-import Dexie, { type Table } from 'dexie';
-
-export type TransactionType = 'INCOME' | 'EXPENSE' | 'TRANSFER' | 'DEBT_PAYMENT';
-export type DebtKind = 'PAYABLE' | 'RECEIVABLE';
-export type DebtStatus = 'OPEN' | 'PARTIAL' | 'PAID';
+export type PocketKind = "WALLET" | "SAVINGS";
 
 export interface Pocket {
   id: string;
   name: string;
+  kind: PocketKind; // baru di v2
   icon: string;
   balance: number;
   targetAmount: number | null;
@@ -77,61 +83,57 @@ export interface Pocket {
   createdAt: string;
 }
 
-export interface Transaction {
+export interface Budget {
   id: string;
-  type: TransactionType;
-  amount: number;
   category: string;
-  note: string;
-  pocketId: string;
-  targetPocketId: string | null;
-  debtId: string | null;
-  occurredAt: string;
-  yearMonth: string; // "YYYY-MM" untuk query Card Tiap Bulan super cepat
+  yearMonth: string;
+  limitAmount: number;
   createdAt: string;
-}
-
-export interface Debt {
-  id: string;
-  kind: DebtKind;
-  personName: string;
-  totalAmount: number;
-  remainingAmount: number;
-  dueDate: string | null;
-  status: DebtStatus;
-  note: string;
-  createdAt: string;
-}
-
-export interface AppSetting {
-  key: string;
-  value: string;
 }
 
 export class ArthaLocalDB extends Dexie {
   pockets!: Table<Pocket, string>;
   transactions!: Table<Transaction, string>;
   debts!: Table<Debt, string>;
+  budgets!: Table<Budget, string>;
   settings!: Table<AppSetting, string>;
 
-  constructor() {
-    super('artha_local_db');
+  constructor(name = "artha_local_db") {
+    super(name);
     this.version(1).stores({
-      pockets: 'id, sortOrder, isDefault',
-      transactions: 'id, type, pocketId, targetPocketId, debtId, yearMonth, occurredAt',
-      debts: 'id, kind, status, dueDate',
-      settings: 'key',
+      pockets: "id, sortOrder, isDefault",
+      transactions: "id, type, pocketId, targetPocketId, debtId, yearMonth, occurredAt",
+      debts: "id, kind, status, dueDate",
+      settings: "key",
     });
+
+    this.version(2)
+      .stores({
+        pockets: "id, kind, sortOrder, isDefault",
+        transactions: "id, type, pocketId, targetPocketId, debtId, yearMonth, occurredAt",
+        debts: "id, kind, status, dueDate",
+        budgets: "id, category, yearMonth, [category+yearMonth]",
+        settings: "key",
+      })
+      .upgrade(async (tx) => {
+        await tx
+          .table("pockets")
+          .toCollection()
+          .modify((pocket: Partial<Pocket>) => {
+            if (!pocket.kind) {
+              pocket.kind = pocket.isDefault ? "WALLET" : "SAVINGS";
+            }
+          });
+      });
   }
 }
 ```
 
 ---
 
-## 3. Aturan Konsistensi Data (Atomic Dexie Transactions)
-Seluruh operasi yang menyentuh lebih dari satu tabel **wajib** dibungkus dalam `db.transaction('rw', [db.pockets, db.transactions, db.debts], async () => { ... })`:
-1. **`INCOME`**: Menambah `pockets.balance` pada `pocketId` + mencatat row di `transactions`.
-2. **`EXPENSE`**: Mengurangi `pockets.balance` pada `pocketId` + mencatat row di `transactions`.
-3. **`TRANSFER` (Pindah Kantong)**: Mengurangi `pocketId` sumber dan menambah `targetPocketId` tujuan dalam satu transaksi atomik. Tidak dihitung sebagai pemasukan/pengeluaran bulanan pada Card Tiap Bulan agar statistik arus kas bulanan tetap akurat.
-4. **Edit / Hapus Transaksi**: Membalikkan mutasi saldo lama terlebih dahulu sebelum menerapkan mutasi baru (atau menghapus row).
-5. **Pelunasan Utang/Piutang (`DEBT_PAYMENT`)**: Mengurangi `debts.remainingAmount`, memperbarui `debts.status` (`PARTIAL` atau `PAID`), dan otomatis menyesuaikan `pockets.balance` sesuai kantong yang dipilih.
+## 3. Aturan Konsistensi Data (v1.1)
+1. **Mutasi `TRANSFER` (Pindah Kantong / Top Up E-Wallet)**:
+   - Bisa memindahkan dana antara `WALLET -> WALLET` (mis. *Rekening Utama* -> *ShopeePay*), `WALLET -> SAVINGS` (menabung ke *Dana Darurat*), atau `SAVINGS -> WALLET` (pencairan tabungan).
+   - Tetap **tidak dihitung** sebagai `INCOME` maupun `EXPENSE` di kartu bulanan `/bulanan/` agar arus kas bersih tidak terduplikasi.
+2. **Edit Transaksi (`updateTransaction`)**:
+   - Wajib membalikkan efek saldo transaksi lama terlebih dahulu (`INCOME`/`EXPENSE`/`TRANSFER`), memperbarui record `transactions` (termasuk `yearMonth` jika tanggal diubah), lalu menerapkan efek saldo baru dalam **satu `db.transaction("rw", ...)` atomik**.

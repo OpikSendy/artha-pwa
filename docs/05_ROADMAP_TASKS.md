@@ -41,8 +41,32 @@ Dokumen ini menjadi panduan eksekusi bertahap (*milestone-by-milestone*) untuk m
 - [x] **Pengaturan (`/pengaturan`)**:
   - Export Backup (`.json`), Restore Backup (`.json`), dan Export CSV.
 
-## Milestone 5: Verification & Deploy ke iPhone X
+## Milestone 5: Verification & Deploy ke iPhone X (Ditunda hingga v1.1 selesai)
 - [x] Jalankan `bun run build` dan verifikasi static output `out/` tanpa error.
 - [x] Uji UI pada viewport **iPhone X (375x812)** via headless browser + verifikasi visual screenshot.
 - [x] Uji simulasi **Offline Mode** di DevTools (Service Worker aktif + IndexedDB persisten).
 - [ ] Deploy ke Vercel / Cloudflare Pages, lalu buka di Safari iPhone X -> **Add to Home Screen**.
+
+---
+
+## Milestone 6 (v1.1 Upgrade): Database v2, Services & UI/UX Flow
+
+### 6A — Dexie v2 Migration, Edit Transaction & Budget/Report Services
+- [ ] Upgrade `src/db/dexie.ts` ke `version(2)` (`pockets.kind`: `WALLET` | `SAVINGS`, tabel `budgets`, serta `.upgrade()` otomatis tanpa menghapus data v1).
+- [ ] Perbarui `src/db/seed.ts` dengan dompet & kantong awal (`Rekening Utama`, `Tunai`, `Dana Darurat`).
+- [ ] Tambahkan `updateTransaction()` di `finance.service.ts`, buat `budget.service.ts`, dan perbarui `backup.service.ts` ke `schemaVersion: 2` (kompatibel restore v1 & v2).
+- [ ] Tambah unit test `bun test` untuk edit transaksi, anggaran, dan restore v1->v2.
+
+### 6B — Beranda v1.1, Quick Hub `2x4` & Halaman Bulanan (`/bulanan/`)
+- [ ] Perbarui `AppShell.tsx` dengan 5-slot Bottom Dock v1.1 (`Beranda`, `Tabungan`, `Center FAB +`, `Laporan`, `Akun`).
+- [ ] Upgrade Beranda (`/`): Hero Card v1.1 (indikator tren masuk/keluar), **8-Menu Quick Hub (`2x4`)**, **Preview 2 Kartu Bulanan**, dan **Riwayat Terakhir**.
+- [ ] Bangun `/bulanan/` (`Sisa Uang Tiap Bulan`) dengan Gold Pill `2026 ▾`, kartu Dark Walnut untuk Bulan Aktif, dan kartu Warm Ivory terang untuk bulan-bulan historis.
+
+### 6C — Catat Transaksi v1.1 (Medali Emas 3x2 + Edit) & Alur Dompet/Transfer 3 Langkah
+- [ ] Upgrade `TransactionFormSheet` ke desain v1.1: Walnut Header, Segmented Switcher (`Pengeluaran`, `Pemasukan`, `Transfer`, `Utang`), kotak putih `Jumlah Uang`, dan Grid `3x2` Medali Kategori Champagne-Gold, plus mode Edit Transaksi.
+- [ ] Bangun `/dompet/` (Sumber Dana & E-Wallet) dan alur `Transfer / Top Up` 3 langkah bergaya SeaBank.
+
+### 6D — Anggaran, Tagihan, Laporan, Filter Bulan Riwayat & Verifikasi v1.1
+- [ ] Bangun `/anggaran/` (batas kategori + peringatan > 85%), `/tagihan/` (utang/piutang/tagihan), dan `/laporan/` (ringkasan kategori & Savings Rate %).
+- [ ] Perbarui `/riwayat/` dengan **Filter Bulan (`Desember ▾`)** dan tap item untuk Edit/Hapus.
+- [ ] Verifikasi `bun test`, `bun run build`, serta uji end-to-end Playwright seluruh layar v1.1 pada viewport iPhone X (`375x812`).

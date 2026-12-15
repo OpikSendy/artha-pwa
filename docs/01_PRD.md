@@ -1,57 +1,42 @@
-# 01 — Product Requirement Document (PRD): ARTHA
+# 01 — Product Requirement Document (PRD): ARTHA (v1.1)
 
 ## 1. Project Overview & Objectives
-**ARTHA** adalah aplikasi manajemen keuangan pribadi berbasis **Progressive Web App (PWA)** yang dirancang khusus untuk penggunaan **100% offline** di **iPhone X (iOS 16.x.x)** tanpa memerlukan Apple Developer Mode, Mac, maupun akun Apple Developer berbayar.
+**ARTHA v1.1** adalah penyempurnaan dari aplikasi manajemen keuangan pribadi **100% offline** berbasis **Progressive Web App (PWA)** untuk **iPhone X (iOS 16.x.x)** tanpa Developer Mode, Mac, maupun akun Apple Developer.
 
-### Masalah yang Diselesaikan
-1. **Kebutuhan yang semakin beragam**: Dana tabungan, uang operasional bulanan, dana darurat, dan target pembelian sering tercampur dalam satu saldo sehingga sulit dikontrol.
-2. **Visibilitas bulanan**: Membutuhkan ringkasan instan sisa uang per bulan (berbentuk kartu bulanan) agar pola surplus atau defisit tiap bulan langsung terlihat.
-3. **Keterbatasan perangkat**: iPhone X iOS 16.x.x tidak dapat mengaktifkan Developer Mode (sehingga sideloading tidak memungkinkan) dan aplikasi harus tetap dapat dipakai penuh tanpa koneksi internet.
-
-### Target Pengguna
-- **Pengguna Tunggal (Personal Use)**: Pemilik iPhone X yang membutuhkan pencatatan cepat (*< 5 detik per transaksi*), pemisahan kantong tabungan, pelacakan utang/piutang, dan kontrol penuh atas data lokalnya.
+### Evolusi Masalah & Solusi di v1.1
+1. **Pemisahan Sumber Dana (`Dompet`) vs Pos Tabungan (`Tabungan`)**: Pengguna tidak hanya memisahkan target tabungan (*Dana Darurat*, *Beli Laptop*), tetapi juga memantau saldo nyata di tiap dompet/e-wallet harian (*Rekening Utama*, *Tunai*, *ShopeePay*, *GoPay*, *OVO*, *DANA*) dengan alur *Transfer / Top Up* 3 langkah bergaya SeaBank.
+2. **Hierarki Visual Lebih Ringan**: Hanya **Hero Saldo Utama** dan **Bulan Aktif** yang memakai kartu *Dark Walnut*, sementara bulan historis memakai kartu *Warm Ivory* terang agar cepat dipindai.
+3. **Akses Instan via Quick Hub `2 x 4`**: Beranda dilengkapi 8 menu cepat yang semuanya bekerja offline (`Catat`, `Bulanan`, `Tabungan`, `Anggaran`, `Transfer`, `Tagihan`, `Laporan`, `Dompet`) serta daftar `Riwayat Terakhir`.
+4. **Kontrol Anggaran & Edit Transaksi**: Menambah batas anggaran bulanan per kategori serta kemampuan **mengedit** transaksi yang sudah dicatat.
 
 ---
 
-## 2. User Stories
-- **US-01 (Quick Input via Center FAB)**: Sebagai pengguna, saya ingin menekan tombol **FAB (`+`)** di tengah bawah layar dari halaman mana saja untuk langsung memilih jenis input (**Pengeluaran**, **Pemasukan**, **Pindah Kantong**, atau **Utang/Piutang**) tanpa berpindah-pindah menu.
-- **US-02 (Monthly Cards)**: Sebagai pengguna, saya ingin melihat deretan **Card Sisa Uang Tiap Bulan** di Beranda (dengan filter tahun) lengkap dengan progress bar rasio pemasukan-pengeluaran, agar saya tahu kondisi keuangan tiap bulan secara instan.
-- **US-03 (Pocket Separation)**: Sebagai pengguna, saya ingin memisahkan uang ke dalam beberapa **Kantong Tabungan** (mis. Dana Darurat, Kebutuhan Bulanan, Beli Laptop, Liburan) dengan atau tanpa target nominal, agar uang tidak terpakai untuk pos lain.
-- **US-04 (Debt & Receivable Tracking)**: Sebagai pengguna, saya ingin mencatat **Utang** (kewajiban saya) dan **Piutang** (uang saya yang dipinjam orang lain, mis. oleh *Rangga Pratama* atau *Cut Mutia*) serta menandainya saat dicicil atau lunas.
-- **US-05 (Privacy Toggle)**: Sebagai pengguna, saya ingin menekan ikon mata pada Hero Card (seperti SeaBank) untuk menyembunyikan/menampilkan nominal saldo saat membuka aplikasi di tempat umum.
-- **US-06 (Offline & Backup)**: Sebagai pengguna, saya ingin seluruh data tersimpan di HP secara offline, dan dapat melakukan **Export/Import Backup (`.json`)** ke aplikasi *Files* iPhone agar data aman dari pembersihan cache iOS 16.
+## 2. User Stories (v1.1)
+- **US-01 (Quick Hub & Center FAB)**: Sebagai pengguna, saya ingin mengetuk **Center FAB (`+`)** atau menu **`Catat`** untuk langsung masuk ke layar *Catat Transaksi v1.1* dengan medali kategori 3x2, nominal cepat, dan mode switcher (`Pengeluaran`, `Pemasukan`, `Transfer`, `Utang`).
+- **US-02 (Monthly Hierarchy)**: Sebagai pengguna, saya ingin melihat preview 2 bulan terakhir di Beranda dan membuka halaman penuh **`Sisa Uang Tiap Bulan`** (`/bulanan/`) dengan filter tahun `2026 ▾`.
+- **US-03 (Wallet & Savings Separation)**: Sebagai pengguna, saya ingin memisahkan daftar **Dompet / E-Wallet** (sumber dana) dan **Kantong Tabungan** (target), serta melakukan **Transfer / Top Up** 3 langkah antar keduanya tanpa mengotori statistik pemasukan/pengeluaran bulanan.
+- **US-04 (Edit & Filter Riwayat)**: Sebagai pengguna, saya ingin menyaring riwayat berdasarkan tipe maupun **bulan** (`Desember ▾`), serta mengetuk transaksi untuk mengedit nominal, kategori, atau catatan.
+- **US-05 (Anggaran & Laporan)**: Sebagai pengguna, saya ingin menetapkan batas anggaran per kategori (mis. `Makan` Rp 1.500.000/bulan) dan melihat ringkasan rasio tabungan (*Savings Rate %*) di halaman Laporan.
+- **US-06 (Offline Backup & Restore)**: Sebagai pengguna, saya ingin menyimpan cadangan `.json` (kompatibel v1 & v2) ke aplikasi *Files* iPhone serta mengunduh laporan `.csv`.
 
 ---
 
-## 3. Core Features & Prioritization
+## 3. Core Features & Prioritization (v1.1)
 
-### P0 — Must Have (Fondasi Utama)
+### P0 — Fondasi & Upgrade Utama v1.1
 | Fitur | Deskripsi | Acceptance Criteria |
 | :--- | :--- | :--- |
-| **PWA Offline Shell & iOS 16 Safe Area** | Installable via Safari *Add to Home Screen*, full-screen standalone tanpa URL bar, aman dari notch & home bar iPhone X. | Aplikasi terbuka full-screen dalam mode Airplane (offline total) dan seluruh aset ter-cache oleh Service Worker. |
-| **Center FAB & Quick Input Sheet** | Tombol `+` mengambang di tengah Bottom NavBar yang membuka *Bottom Sheet* pilihan cepat: Pengeluaran, Pemasukan, Pindah Kantong, Utang/Piutang. | Dari tap FAB hingga transaksi tersimpan maksimal 3 langkah; input nominal mendukung format Rupiah otomatis + chip nominal cepat (`+50rb`, `+100rb`, `+500rb`). |
-| **Hero Card & Privacy Toggle** | Kartu utama bernuansa *Dark Walnut & Gold* menampilkan Total Sisa Uang, Total Pemasukan, Total Pengeluaran bulan aktif, dan toggle sensor saldo (`Rp •••••••`). | Tap ikon mata langsung menyensor/menampilkan seluruh angka saldo utama di Beranda. |
-| **Card Sisa Uang Tiap Bulan** | Daftar kartu bulanan (`Desember 2026`, `November 2026`, dst.) dengan filter tahun `< 2026 >`, badge status (`Aktif`, `Hemat`, `Defisit`), progress bar, dan total masuk/keluar. | Tap kartu bulan membuka daftar transaksi & rincian kategori khusus bulan tersebut. |
-| **Kantong Tabungan (Pockets)** | Pembuatan kantong pemisah dana (dengan target opsional), isi saldo, tarik saldo, dan pindah dana antar kantong. | Saldo total di semua kantong terhitung akurat dan sinkron dengan transaksi `Pindah Kantong`. |
-| **Riwayat Transaksi** | Daftar transaksi harian terkelompok per tanggal dengan filter (`Semua`, `Pemasukan`, `Pengeluaran`, `Pindah Kantong`, `Utang/Piutang`), serta Edit & Hapus. | Edit atau hapus transaksi langsung mengkalkulasi ulang saldo kantong dan kartu bulanan secara real-time. |
-| **Backup & Restore JSON** | Export seluruh database IndexedDB ke file `.json` dan Restore dari file `.json` melalui aplikasi *Files* iOS. | Data hasil restore 100% identik dengan kondisi sebelum export (kantong, transaksi, utang/piutang). |
-
-### P1 — Should Have
-| Fitur | Deskripsi | Acceptance Criteria |
-| :--- | :--- | :--- |
-| **Manajemen Utang & Piutang** | Pencatatan nominal, nama pihak, jatuh tempo opsional, catatan, serta tombol **Bayar/Cicil** yang otomatis membuat log transaksi. | Pelunasan sebagian mengurangi sisa utang/piutang; pelunasan penuh mengubah status menjadi `Lunas`. |
-| **Export CSV** | Unduh rekap transaksi bulanan/tahunan dalam format `.csv` untuk dibuka di Apple Numbers / Excel. | File `.csv` terbaca rapi dengan pemisah kolom standar dan format tanggal ISO/lokal. |
-
-### P2 — Nice to Have
-| Fitur | Deskripsi | Acceptance Criteria |
-| :--- | :--- | :--- |
-| **PIN Lock Lokal** | Kunci aplikasi 4–6 digit PIN yang disimpan secara hash lokal untuk privasi ekstra. | Saat aplikasi dibuka dari Home Screen, meminta PIN sebelum menampilkan Beranda. |
-| **Ringkasan Grafik Sederhana** | Tren pemasukan vs pengeluaran 6 bulan terakhir. | Render ringan tanpa membebani GPU/memori iPhone X. |
+| **Beranda v1.1** | Hero Walnut + Privacy Toggle, **8-Menu Quick Hub (`2x4`)**, Preview **2 Kartu Bulanan**, dan **Riwayat Terakhir**. | Seluruh 8 tombol Quick Hub mengarah ke halaman/sheet nyata; zero tombol mati. |
+| **Halaman Bulanan (`/bulanan/`)** | Kartu Bulan Aktif memakai Dark Walnut, bulan historis memakai Warm Ivory terang `#FFFDF9`, dropdown tahun `2026 ▾`, tap untuk *Detail Bulan*. | Saldo sisa, pemasukan, pengeluaran, dan progress bar emas akurat per bulan. |
+| **Catat & Edit Transaksi v1.1** | Walnut Header, Segmented Switcher (`Pengeluaran`, `Pemasukan`, `Transfer`, `Utang`), kotak `Jumlah Uang` + chip cepat, dan Grid 3x2 medali kategori. | Tap item di Riwayat membuka form dalam mode Edit; simpan mengubah saldo kantong/dompet secara atomik. |
+| **Dompet & Tabungan (`/dompet/`, `/kantong/`)** | Pemisahan `WALLET` (Rekening, Tunai, E-Wallet) dan `SAVINGS` (Kantong Target) + alur **Transfer / Top Up 3 Langkah**. | Saldo total mencakup seluruh dompet & tabungan; mutasi transfer tidak terhitung sebagai income/expense bulanan. |
+| **Riwayat Transaksi (`/riwayat/`)** | Filter tipe + filter bulan (`Desember ▾`), stat masuk/keluar, pengelompokan tanggal, dan Edit/Hapus. | Filter bulan & tipe dapat dikombinasikan dan langsung memperbarui total stat. |
+| **Anggaran, Tagihan & Laporan** | Halaman `/anggaran/` (batas kategori), `/tagihan/` (utang, piutang, tagihan rutin), dan `/laporan/` (komposisi kategori & Savings Rate). | Anggaran menampilkan peringatan visual jika pemakaian > 85%; tagihan dapat dicicil/dilunasi. |
+| **Backup v2 (Backward-Compatible v1)** | Export/Restore `.json` mendukung `schemaVersion: 2` sekaligus tetap bisa merestore file backup `schemaVersion: 1`. | Restore file v1 maupun v2 berjalan atomik tanpa kehilangan data. |
 
 ---
 
 ## 4. Non-Functional Requirements
-- **Performa**: Cold start dari Home Screen iPhone X < 1.5 detik; interaksi UI dan kalkulasi saldo < 16ms (60 FPS).
-- **Offline Reliability**: 100% fitur inti berjalan tanpa koneksi internet setelah kunjungan pertama.
-- **Desain & Estetika**: *Warm Ivory/Cream* (`#F7F3EC`) dipadukan dengan *Dark Walnut* (`#3B2618` – `#24160E`) dan aksen *Warm Gold* (`#C9A25D`), angka memakai `tabular-nums`, tanpa tombol dummy non-fungsional.
-- **Privasi & Keamanan**: Zero telemetry, zero external tracking, seluruh data finansial hanya berada di perangkat pengguna.
+- **Performa**: Cold start offline < 1.5 detik di iPhone X; seluruh interaksi sheet dan kalkulasi < 16ms.
+- **Offline Reliability**: 100% seluruh halaman (`/`, `/bulanan/`, `/kantong/`, `/dompet/`, `/anggaran/`, `/tagihan/`, `/laporan/`, `/riwayat/`, `/pengaturan/`) ter-precache oleh Service Worker.
+- **Estetika & Kontras**: Mematuhi penuh `DESIGN.md` v1.1 (WCAG AA >= 4.5:1, `tabular-nums`, anti-purple gate, zero em dash).
