@@ -103,9 +103,9 @@ Dokumen ini menjadi panduan eksekusi bertahap (*milestone-by-milestone*) untuk m
 ## Milestone 8 (v1.3.1 Upgrade): Flow Alignment, Transparent Allocation & Context-Focused UX
 
 ### 8A — Service Layer Reconciliation (`MonthlySummary` v1.3.1 & Allocation Breakdown)
-- [ ] Perbarui `getMonthlySummaries()` di `src/services/finance.service.ts` agar melacak `openingBalance`, `availableFunds = openingBalance + income`, dan `remaining = availableFunds - expense` (bulan dengan `OPENING_BALANCE` langsung tampil, tidak lagi blank).
-- [ ] Tambahkan helper `getAllocationBreakdown()` untuk menyuplai data proporsi Dompet & Tabungan secara konsisten.
-- [ ] Perbarui dan tambah unit test di `src/services/__tests__/finance.test.ts` untuk skenario Saldo Awal -> Transfer antar dompet/tabungan -> Pengeluaran berkurang serentak.
+- [x] Perbarui `getMonthlySummaries()` di `src/services/finance.service.ts` agar melacak `openingBalance`, `availableFunds = openingBalance + income`, dan `remaining = availableFunds - expense` (bulan dengan `OPENING_BALANCE` langsung tampil, tidak lagi blank).
+- [x] Tambahkan helper `getAllocationBreakdown()` untuk menyuplai data proporsi Dompet & Tabungan secara konsisten.
+- [x] Perbarui dan tambah unit test di `src/services/__tests__/finance.test.ts` untuk skenario Saldo Awal -> Transfer antar dompet/tabungan -> Pengeluaran berkurang serentak.
 
 ### 8B — Context-Focused Action Sheets (`Single-Purpose Modal Engine`)
 - [ ] Perluas state modal di `AppShell.tsx` dengan `showModeSwitcher`, `allowedModes`, `lockedSourcePocketId`, `lockedTargetPocketId`, dan `sheetTitle`.

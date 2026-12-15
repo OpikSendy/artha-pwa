@@ -10,6 +10,7 @@ import { ensureInitialSeed } from "../../db/seed";
 import {
   createPocket,
   deleteTransaction,
+  getAllocationBreakdown,
   getMonthlySummaries,
   recordTransaction,
   updateTransaction,
@@ -111,8 +112,10 @@ describe("ARTHA Finance Service v1.1", () => {
     expect(summaries).toHaveLength(1);
     expect(summaries[0]).toEqual({
       yearMonth: "2026-12",
+      openingBalance: 0,
       totalIncome: 8_500_000,
       totalExpense: 2_680_000,
+      availableFunds: 8_500_000,
       remaining: 5_820_000,
       ratio: 68,
       badge: "Aktif",
@@ -296,5 +299,78 @@ describe("ARTHA Finance Service v1.1", () => {
     const restoredV1Db = new ArthaLocalDB(`artha_restore_v1_${crypto.randomUUID()}`);
     await restoreFromBackup(v1Payload, restoredV1Db);
     expect((await restoredV1Db.pockets.get("pocket-operasional"))?.kind).toBe("WALLET");
+  });
+
+  it("reconciles OPENING_BALANCE -> TRANSFER -> EXPENSE across monthly summary and allocation breakdown (v1.3.1)", async () => {
+    await recordTransaction(
+      {
+        type: "OPENING_BALANCE",
+        amount: 5_000_000,
+        category: "Saldo Awal",
+        pocketId: "pocket-operasional",
+        occurredAt: "2026-12-01T08:00:00.000Z",
+      },
+      testDb
+    );
+
+    await recordTransaction(
+      {
+        type: "TRANSFER",
+        amount: 1_000_000,
+        category: "Pindah Kantong",
+        pocketId: "pocket-operasional",
+        targetPocketId: "pocket-tunai",
+        occurredAt: "2026-12-02T09:00:00.000Z",
+      },
+      testDb
+    );
+
+    await recordTransaction(
+      {
+        type: "TRANSFER",
+        amount: 1_000_000,
+        category: "Nabung Darurat",
+        pocketId: "pocket-operasional",
+        targetPocketId: "pocket-dana-darurat",
+        occurredAt: "2026-12-03T09:00:00.000Z",
+      },
+      testDb
+    );
+
+    await recordTransaction(
+      {
+        type: "EXPENSE",
+        amount: 250_000,
+        category: "Makan",
+        pocketId: "pocket-tunai",
+        occurredAt: "2026-12-04T12:00:00.000Z",
+      },
+      testDb
+    );
+
+    const allocation = await getAllocationBreakdown(testDb);
+    expect(allocation.totalBalance).toBe(4_750_000);
+    expect(allocation.walletBalance).toBe(3_750_000);
+    expect(allocation.savingsBalance).toBe(1_000_000);
+    expect(allocation.items[0]?.id).toBe("pocket-operasional");
+    expect(allocation.items[0]?.balance).toBe(3_000_000);
+    expect(allocation.items[0]?.sharePercent).toBe(63);
+
+    const summaries = await getMonthlySummaries(
+      2026,
+      testDb,
+      new Date("2026-12-15T00:00:00Z")
+    );
+    expect(summaries).toHaveLength(1);
+    expect(summaries[0]).toEqual({
+      yearMonth: "2026-12",
+      openingBalance: 5_000_000,
+      totalIncome: 0,
+      totalExpense: 250_000,
+      availableFunds: 5_000_000,
+      remaining: 4_750_000,
+      ratio: 95,
+      badge: "Aktif",
+    });
   });
 });

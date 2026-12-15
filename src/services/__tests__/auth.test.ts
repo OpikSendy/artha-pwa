@@ -58,12 +58,16 @@ describe("ARTHA Local Auth & Crypto Service (v1.2)", () => {
     const mainWallet = await testDb.pockets.get("pocket-operasional");
     expect(mainWallet?.balance).toBe(5_000_000);
 
-    // OPENING_BALANCE should NOT inflate monthly INCOME
+    // OPENING_BALANCE populates the active monthly card without inflating totalIncome
     const summaries = await getMonthlySummaries(
       new Date().getFullYear(),
       testDb
     );
-    expect(summaries).toHaveLength(0);
+    expect(summaries).toHaveLength(1);
+    expect(summaries[0]?.openingBalance).toBe(5_000_000);
+    expect(summaries[0]?.totalIncome).toBe(0);
+    expect(summaries[0]?.availableFunds).toBe(5_000_000);
+    expect(summaries[0]?.remaining).toBe(5_000_000);
 
     let auth = await getAuthState(testDb);
     expect(auth.sessionUnlocked).toBe(true);

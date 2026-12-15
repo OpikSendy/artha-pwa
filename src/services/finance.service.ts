@@ -20,11 +20,30 @@ export interface RecordTransactionInput {
 
 export interface MonthlySummary {
   yearMonth: string;
+  openingBalance: number;
   totalIncome: number;
   totalExpense: number;
+  availableFunds: number;
   remaining: number;
   ratio: number; // 0 - 100
   badge: "Aktif" | "Hemat" | "Defisit";
+}
+
+export interface AllocationItem {
+  id: string;
+  name: string;
+  kind: PocketKind;
+  icon: string;
+  balance: number;
+  targetAmount: number | null;
+  sharePercent: number;
+}
+
+export interface AllocationBreakdown {
+  totalBalance: number;
+  walletBalance: number;
+  savingsBalance: number;
+  items: AllocationItem[];
 }
 
 function assertPositiveInteger(amount: number, field = "amount"): number {
@@ -285,8 +304,9 @@ export async function createPocket(
 }
 
 /**
- * Aggregate monthly INCOME vs EXPENSE cards for a given year (respecting cycleStartDay).
- * Excludes TRANSFER, OPENING_BALANCE, DEBT_ORIGIN, and DEBT_PAYMENT from cashflow stats.
+ * Aggregate monthly cashflow & available funds cards for a given year (respecting cycleStartDay).
+ * Tracks OPENING_BALANCE separately from pure INCOME so starting balances populate the active
+ * month card without inflating salary/income metrics.
  */
 export async function getMonthlySummaries(
   year: number,
@@ -305,15 +325,30 @@ export async function getMonthlySummaries(
     .between(startBound, endBound, true, true)
     .toArray();
 
-  const buckets = new Map<string, { income: number; expense: number }>();
+  const buckets = new Map<
+    string,
+    { openingBalance: number; income: number; expense: number }
+  >();
 
   for (const tx of txs) {
-    if (tx.type !== "INCOME" && tx.type !== "EXPENSE") continue;
+    if (
+      tx.type !== "OPENING_BALANCE" &&
+      tx.type !== "INCOME" &&
+      tx.type !== "EXPENSE"
+    ) {
+      continue;
+    }
     const billingYm = toYearMonth(tx.occurredAt, cycleStartDay);
     if (!billingYm.startsWith(`${year}-`)) continue;
 
-    const current = buckets.get(billingYm) ?? { income: 0, expense: 0 };
-    if (tx.type === "INCOME") {
+    const current = buckets.get(billingYm) ?? {
+      openingBalance: 0,
+      income: 0,
+      expense: 0,
+    };
+    if (tx.type === "OPENING_BALANCE") {
+      current.openingBalance += tx.amount;
+    } else if (tx.type === "INCOME") {
       current.income += tx.amount;
     } else {
       current.expense += tx.amount;
@@ -325,10 +360,13 @@ export async function getMonthlySummaries(
 
   return Array.from(buckets.entries())
     .sort(([a], [b]) => b.localeCompare(a))
-    .map(([yearMonth, { income, expense }]) => {
-      const remaining = income - expense;
+    .map(([yearMonth, { openingBalance, income, expense }]) => {
+      const availableFunds = openingBalance + income;
+      const remaining = availableFunds - expense;
       const ratio =
-        income > 0 ? Math.max(0, Math.min(100, Math.round((remaining / income) * 100))) : 0;
+        availableFunds > 0
+          ? Math.max(0, Math.min(100, Math.round((remaining / availableFunds) * 100)))
+          : 0;
 
       let badge: MonthlySummary["badge"] = "Hemat";
       if (yearMonth === activeYearMonth) {
@@ -339,11 +377,54 @@ export async function getMonthlySummaries(
 
       return {
         yearMonth,
+        openingBalance,
         totalIncome: income,
         totalExpense: expense,
+        availableFunds,
         remaining,
         ratio,
         badge,
       };
     });
+}
+
+/**
+ * Return reconciled balance allocation across all Wallets and Savings pockets.
+ */
+export async function getAllocationBreakdown(
+  database: ArthaLocalDB = db
+): Promise<AllocationBreakdown> {
+  const pockets = await database.pockets.orderBy("sortOrder").toArray();
+  let walletBalance = 0;
+  let savingsBalance = 0;
+
+  for (const p of pockets) {
+    if (p.kind === "WALLET") {
+      walletBalance += p.balance;
+    } else {
+      savingsBalance += p.balance;
+    }
+  }
+
+  const totalBalance = walletBalance + savingsBalance;
+  const items: AllocationItem[] = pockets
+    .slice()
+    .sort((a, b) => b.balance - a.balance || a.sortOrder - b.sortOrder)
+    .map((p) => ({
+      id: p.id,
+      name: p.name,
+      kind: p.kind,
+      icon: p.icon,
+      balance: p.balance,
+      targetAmount: p.targetAmount,
+      sharePercent:
+        totalBalance > 0 ? Math.round((p.balance / totalBalance) * 100) : 0,
+    }));
+
+  return {
+    totalBalance,
+    walletBalance,
+    savingsBalance,
+    items,
+  };
 }
