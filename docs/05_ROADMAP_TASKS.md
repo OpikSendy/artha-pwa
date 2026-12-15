@@ -12,11 +12,11 @@ Dokumen ini menjadi panduan eksekusi bertahap (*milestone-by-milestone*) untuk m
 - [x] Setup **Service Worker** untuk precache seluruh static asset agar aplikasi terbuka 100% tanpa internet.
 
 ## Milestone 2: Local Database & Core Services
-- [ ] Instal `dexie` dan `dexie-react-hooks`.
-- [ ] Implementasi `src/db/dexie.ts` (tabel `pockets`, `transactions`, `debts`, `settings`).
-- [ ] Implementasi `src/db/seed.ts` (kantong awal default saat pertama kali dibuka: *Operasional Harian* & *Dana Darurat*).
-- [ ] Implementasi `finance.service.ts`, `debt.service.ts`, dan `backup.service.ts` dengan transaksi atomik.
-- [ ] Buat unit test dengan `bun test` untuk memastikan akurasi saldo, transfer antar kantong, agregasi bulanan, dan restore backup.
+- [x] Instal `dexie` dan `dexie-react-hooks`.
+- [x] Implementasi `src/db/dexie.ts` (tabel `pockets`, `transactions`, `debts`, `settings`).
+- [x] Implementasi `src/db/seed.ts` (kantong awal default saat pertama kali dibuka: *Operasional Harian* & *Dana Darurat*).
+- [x] Implementasi `finance.service.ts`, `debt.service.ts`, dan `backup.service.ts` dengan transaksi atomik.
+- [x] Buat unit test dengan `bun test` untuk memastikan akurasi saldo, transfer antar kantong, agregasi bulanan, dan restore backup.
 
 ## Milestone 3: Design System, Bottom Nav & Center FAB
 - [ ] Terapkan tema warna **Warm Ivory (`#F7F3EC`) + Dark Walnut (`#3B2618`–`#24160E`) + Warm Gold (`#C9A25D`)** dan font dengan `tabular-nums`.

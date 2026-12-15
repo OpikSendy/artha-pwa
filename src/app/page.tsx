@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Eye, EyeOff, ChevronLeft, ChevronRight, ShieldCheck } from "lucide-react";
+import { Eye, EyeOff, ChevronLeft, ChevronRight } from "lucide-react";
 
 export default function HomePage() {
   const [hidden, setHidden] = useState(false);
@@ -17,10 +17,6 @@ export default function HomePage() {
             Kelola Keuangan Pribadi
           </p>
         </div>
-        <span className="inline-flex items-center gap-1.5 rounded-full border border-[#E2D7C5] bg-[#FFFDF9] px-3 py-1.5 text-xs font-semibold text-[#1E6B43]">
-          <ShieldCheck className="size-4" strokeWidth={1.75} aria-hidden="true" />
-          Siap Offline
-        </span>
       </header>
 
       <section
