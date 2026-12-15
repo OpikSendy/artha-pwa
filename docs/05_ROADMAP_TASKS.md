@@ -58,9 +58,9 @@ Dokumen ini menjadi panduan eksekusi bertahap (*milestone-by-milestone*) untuk m
 - [x] Tambah unit test `bun test` untuk edit transaksi, anggaran, dan restore v1->v2.
 
 ### 6B — Beranda v1.1, Quick Hub `2x4` & Halaman Bulanan (`/bulanan/`)
-- [ ] Perbarui `AppShell.tsx` dengan 5-slot Bottom Dock v1.1 (`Beranda`, `Tabungan`, `Center FAB +`, `Laporan`, `Akun`).
-- [ ] Upgrade Beranda (`/`): Hero Card v1.1 (indikator tren masuk/keluar), **8-Menu Quick Hub (`2x4`)**, **Preview 2 Kartu Bulanan**, dan **Riwayat Terakhir**.
-- [ ] Bangun `/bulanan/` (`Sisa Uang Tiap Bulan`) dengan Gold Pill `2026 ▾`, kartu Dark Walnut untuk Bulan Aktif, dan kartu Warm Ivory terang untuk bulan-bulan historis.
+- [x] Perbarui `AppShell.tsx` dengan 5-slot Bottom Dock v1.1 (`Beranda`, `Tabungan`, `Center FAB +`, `Laporan`, `Akun`).
+- [x] Upgrade Beranda (`/`): Hero Card v1.1 (indikator tren masuk/keluar), **8-Menu Quick Hub (`2x4`)**, **Preview 2 Kartu Bulanan**, dan **Riwayat Terakhir**.
+- [x] Bangun `/bulanan/` (`Sisa Uang Tiap Bulan`) dengan Gold Pill `2026 ▾`, kartu Dark Walnut untuk Bulan Aktif, dan kartu Warm Ivory terang untuk bulan-bulan historis.
 
 ### 6C — Catat Transaksi v1.1 (Medali Emas 3x2 + Edit) & Alur Dompet/Transfer 3 Langkah
 - [ ] Upgrade `TransactionFormSheet` ke desain v1.1: Walnut Header, Segmented Switcher (`Pengeluaran`, `Pemasukan`, `Transfer`, `Utang`), kotak putih `Jumlah Uang`, dan Grid `3x2` Medali Kategori Champagne-Gold, plus mode Edit Transaksi.

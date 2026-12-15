@@ -5,41 +5,47 @@ import { useLiveQuery } from "dexie-react-hooks";
 import {
   Eye,
   EyeOff,
-  ChevronLeft,
-  ChevronRight,
+  TrendingUp,
+  ArrowDown,
+  SquarePen,
+  CalendarDays,
+  PiggyBank,
+  PieChart,
+  ArrowLeftRight,
+  ReceiptText,
+  BarChart3,
   Wallet,
+  ChevronRight,
+  ArrowDownLeft,
+  ArrowUpRight,
   Clock,
 } from "lucide-react";
 import { db } from "@/db/dexie";
 import { getMonthlySummaries } from "@/services/finance.service";
 import { formatRupiah } from "@/utils/currency";
-import { formatMonthYearLabel, toYearMonth } from "@/utils/date";
+import { formatMonthYearLabel, toDateKey } from "@/utils/date";
 import { MonthlyDetailSheet } from "@/components/dashboard/MonthlyDetailSheet";
+import { openArthaSheet } from "@/components/navigation/AppShell";
 
 export default function HomePage() {
   const [hidden, setHidden] = useState(false);
-  const [year, setYear] = useState(() => new Date().getFullYear());
   const [selectedMonth, setSelectedMonth] = useState<string | null>(null);
+  const currentYear = new Date().getFullYear();
 
   const pockets = useLiveQuery(() => db.pockets.toArray(), []) ?? [];
-  const debts =
-    useLiveQuery(() => db.debts.where("status").notEqual("PAID").toArray(), []) ??
-    [];
   const monthlyCards =
-    useLiveQuery(() => getMonthlySummaries(year), [year]) ?? [];
+    useLiveQuery(() => getMonthlySummaries(currentYear), [currentYear]) ?? [];
+  const allTransactions =
+    useLiveQuery(
+      () => db.transactions.orderBy("occurredAt").reverse().limit(4).toArray(),
+      []
+    ) ?? [];
 
   const totalBalance = pockets.reduce((acc, p) => acc + p.balance, 0);
-  const activePayables = debts
-    .filter((d) => d.kind === "PAYABLE")
-    .reduce((acc, d) => acc + d.remainingAmount, 0);
-  const activeReceivables = debts
-    .filter((d) => d.kind === "RECEIVABLE")
-    .reduce((acc, d) => acc + d.remainingAmount, 0);
+  const totalIncome = monthlyCards.reduce((acc, m) => acc + m.totalIncome, 0);
+  const totalExpense = monthlyCards.reduce((acc, m) => acc + m.totalExpense, 0);
 
-  const currentYm = toYearMonth(new Date());
-  const currentMonthSummary = monthlyCards.find((m) => m.yearMonth === currentYm);
-  const totalIncome = currentMonthSummary?.totalIncome ?? 0;
-  const totalExpense = currentMonthSummary?.totalExpense ?? 0;
+  const previewMonths = monthlyCards.slice(0, 2);
 
   return (
     <div className="space-y-5 pt-2">
@@ -84,156 +90,261 @@ export default function HomePage() {
 
         <div className="mt-4 grid grid-cols-2 gap-4 border-t border-[#DECBB3]/20 pt-3.5">
           <div>
-            <p className="text-[11px] font-medium text-[#DECBB3]">Pemasukan Bulan Ini</p>
-            <p className="mt-0.5 text-sm font-semibold text-[#FFFDF9] tabular-nums">
+            <p className="text-[11px] font-medium text-[#DECBB3]">Total Pemasukan</p>
+            <p className="mt-0.5 flex items-center gap-1 text-sm font-semibold text-[#FFFDF9] tabular-nums">
               {hidden ? "Rp ••••••" : formatRupiah(totalIncome)}
+              <TrendingUp className="size-3.5 text-[#7AD49B]" strokeWidth={2} aria-hidden="true" />
             </p>
           </div>
-          <div>
-            <p className="text-[11px] font-medium text-[#DECBB3]">Pengeluaran Bulan Ini</p>
-            <p className="mt-0.5 text-sm font-semibold text-[#FFFDF9] tabular-nums">
+          <div className="border-l border-[#DECBB3]/20 pl-4">
+            <p className="text-[11px] font-medium text-[#DECBB3]">Total Pengeluaran</p>
+            <p className="mt-0.5 flex items-center gap-1 text-sm font-semibold text-[#FFFDF9] tabular-nums">
               {hidden ? "Rp ••••••" : formatRupiah(totalExpense)}
+              <ArrowDown className="size-3.5 text-[#F29B8E]" strokeWidth={2} aria-hidden="true" />
             </p>
           </div>
         </div>
       </section>
 
-      <section className="grid grid-cols-2 gap-3" aria-label="Ringkasan cepat">
+      <section
+        data-testid="quick-hub-grid"
+        aria-label="Menu cepat"
+        className="grid grid-cols-4 gap-2.5"
+      >
+        <button
+          type="button"
+          data-testid="hub-catat"
+          onClick={() => openArthaSheet("EXPENSE")}
+          className="flex min-h-[74px] flex-col items-center justify-center gap-1.5 rounded-2xl border border-[#E2D7C5] bg-[#FFFDF9] px-1 py-2.5 transition-transform active:scale-95"
+        >
+          <span className="flex size-8 items-center justify-center rounded-xl bg-[#EFE8DC] text-[#8C6223]">
+            <SquarePen className="size-4" strokeWidth={1.75} aria-hidden="true" />
+          </span>
+          <span className="text-[11px] font-semibold text-[#1F1915]">Catat</span>
+        </button>
+
+        <a
+          href="/bulanan/"
+          data-testid="hub-bulanan"
+          className="flex min-h-[74px] flex-col items-center justify-center gap-1.5 rounded-2xl border border-[#E2D7C5] bg-[#FFFDF9] px-1 py-2.5 transition-transform active:scale-95"
+        >
+          <span className="flex size-8 items-center justify-center rounded-xl bg-[#EFE8DC] text-[#8C6223]">
+            <CalendarDays className="size-4" strokeWidth={1.75} aria-hidden="true" />
+          </span>
+          <span className="text-[11px] font-semibold text-[#1F1915]">Bulanan</span>
+        </a>
+
         <a
           href="/kantong/"
-          data-testid="companion-pockets-card"
-          className="flex flex-col justify-between rounded-2xl border border-[#E2D7C5] bg-[#FFFDF9] p-3.5 transition-transform active:scale-[0.98]"
+          data-testid="hub-tabungan"
+          className="flex min-h-[74px] flex-col items-center justify-center gap-1.5 rounded-2xl border border-[#E2D7C5] bg-[#FFFDF9] px-1 py-2.5 transition-transform active:scale-95"
         >
-          <div className="flex items-center gap-2">
-            <span className="flex size-8 items-center justify-center rounded-xl bg-[#EFE8DC] text-[#574C43]">
-              <Wallet className="size-4" strokeWidth={1.65} aria-hidden="true" />
-            </span>
-            <span className="text-xs font-bold text-[#1F1915]">Kantong Saya</span>
-          </div>
-          <div className="mt-2.5">
-            <p className="text-sm font-bold text-[#1F1915] tabular-nums">
-              {hidden ? "Rp ••••••" : formatRupiah(totalBalance)}
-            </p>
-            <p className="mt-0.5 text-[11px] font-medium text-[#574C43]">
-              {pockets.length} pos aktif
-            </p>
-          </div>
+          <span className="flex size-8 items-center justify-center rounded-xl bg-[#EFE8DC] text-[#8C6223]">
+            <PiggyBank className="size-4" strokeWidth={1.75} aria-hidden="true" />
+          </span>
+          <span className="text-[11px] font-semibold text-[#1F1915]">Tabungan</span>
         </a>
 
         <a
-          href="/riwayat/?filter=DEBT"
-          data-testid="companion-debts-card"
-          className="flex flex-col justify-between rounded-2xl border border-[#E2D7C5] bg-[#FFFDF9] p-3.5 transition-transform active:scale-[0.98]"
+          href="/anggaran/"
+          data-testid="hub-anggaran"
+          className="flex min-h-[74px] flex-col items-center justify-center gap-1.5 rounded-2xl border border-[#E2D7C5] bg-[#FFFDF9] px-1 py-2.5 transition-transform active:scale-95"
         >
-          <div className="flex items-center gap-2">
-            <span className="flex size-8 items-center justify-center rounded-xl bg-[#EFE8DC] text-[#574C43]">
-              <Clock className="size-4" strokeWidth={1.65} aria-hidden="true" />
-            </span>
-            <span className="text-xs font-bold text-[#1F1915]">Utang &amp; Piutang</span>
-          </div>
-          <div className="mt-2.5 space-y-0.5">
-            <p className="text-[11px] font-semibold text-[#9E3329] tabular-nums">
-              Utang: {hidden ? "••••" : formatRupiah(activePayables)}
-            </p>
-            <p className="text-[11px] font-semibold text-[#1E6B43] tabular-nums">
-              Piutang: {hidden ? "••••" : formatRupiah(activeReceivables)}
-            </p>
-          </div>
+          <span className="flex size-8 items-center justify-center rounded-xl bg-[#EFE8DC] text-[#8C6223]">
+            <PieChart className="size-4" strokeWidth={1.75} aria-hidden="true" />
+          </span>
+          <span className="text-[11px] font-semibold text-[#1F1915]">Anggaran</span>
+        </a>
+
+        <button
+          type="button"
+          data-testid="hub-transfer"
+          onClick={() => openArthaSheet("TRANSFER")}
+          className="flex min-h-[74px] flex-col items-center justify-center gap-1.5 rounded-2xl border border-[#E2D7C5] bg-[#FFFDF9] px-1 py-2.5 transition-transform active:scale-95"
+        >
+          <span className="flex size-8 items-center justify-center rounded-xl bg-[#EFE8DC] text-[#8C6223]">
+            <ArrowLeftRight className="size-4" strokeWidth={1.75} aria-hidden="true" />
+          </span>
+          <span className="text-[11px] font-semibold text-[#1F1915]">Transfer</span>
+        </button>
+
+        <a
+          href="/tagihan/"
+          data-testid="hub-tagihan"
+          className="flex min-h-[74px] flex-col items-center justify-center gap-1.5 rounded-2xl border border-[#E2D7C5] bg-[#FFFDF9] px-1 py-2.5 transition-transform active:scale-95"
+        >
+          <span className="flex size-8 items-center justify-center rounded-xl bg-[#EFE8DC] text-[#8C6223]">
+            <ReceiptText className="size-4" strokeWidth={1.75} aria-hidden="true" />
+          </span>
+          <span className="text-[11px] font-semibold text-[#1F1915]">Tagihan</span>
+        </a>
+
+        <a
+          href="/laporan/"
+          data-testid="hub-laporan"
+          className="flex min-h-[74px] flex-col items-center justify-center gap-1.5 rounded-2xl border border-[#E2D7C5] bg-[#FFFDF9] px-1 py-2.5 transition-transform active:scale-95"
+        >
+          <span className="flex size-8 items-center justify-center rounded-xl bg-[#EFE8DC] text-[#8C6223]">
+            <BarChart3 className="size-4" strokeWidth={1.75} aria-hidden="true" />
+          </span>
+          <span className="text-[11px] font-semibold text-[#1F1915]">Laporan</span>
+        </a>
+
+        <a
+          href="/dompet/"
+          data-testid="hub-dompet"
+          className="flex min-h-[74px] flex-col items-center justify-center gap-1.5 rounded-2xl border border-[#E2D7C5] bg-[#FFFDF9] px-1 py-2.5 transition-transform active:scale-95"
+        >
+          <span className="flex size-8 items-center justify-center rounded-xl bg-[#EFE8DC] text-[#8C6223]">
+            <Wallet className="size-4" strokeWidth={1.75} aria-hidden="true" />
+          </span>
+          <span className="text-[11px] font-semibold text-[#1F1915]">Dompet</span>
         </a>
       </section>
 
-      <section data-testid="monthly-cards-section" className="space-y-3">
+      <section data-testid="monthly-preview-row" className="space-y-2.5">
         <div className="flex items-center justify-between">
-          <h2 className="text-base font-bold tracking-[-0.01em] text-[#1F1915]">
+          <h2 className="text-sm font-bold tracking-[-0.01em] text-[#1F1915]">
             Sisa Uang Tiap Bulan
           </h2>
-          <div
-            data-testid="year-stepper"
-            className="inline-flex items-center rounded-lg border border-[#C9A25D] bg-[#FFFDF9]"
+          <a
+            href="/bulanan/"
+            className="inline-flex min-h-11 items-center gap-0.5 text-xs font-semibold text-[#8C6223]"
           >
-            <button
-              type="button"
-              data-testid="year-prev-btn"
-              aria-label="Tahun sebelumnya"
-              onClick={() => setYear((y) => y - 1)}
-              className="flex min-h-11 min-w-11 items-center justify-center text-[#574C43]"
-            >
-              <ChevronLeft className="size-4" strokeWidth={1.75} aria-hidden="true" />
-            </button>
-            <span className="px-1 text-xs font-bold text-[#1F1915] tabular-nums">
-              {year}
-            </span>
-            <button
-              type="button"
-              data-testid="year-next-btn"
-              aria-label="Tahun berikutnya"
-              onClick={() => setYear((y) => y + 1)}
-              className="flex min-h-11 min-w-11 items-center justify-center text-[#574C43]"
-            >
-              <ChevronRight className="size-4" strokeWidth={1.75} aria-hidden="true" />
-            </button>
-          </div>
+            Lihat Semua
+            <ChevronRight className="size-3.5" strokeWidth={2} aria-hidden="true" />
+          </a>
         </div>
 
-        {monthlyCards.length === 0 ? (
-          <div className="rounded-2xl border border-dashed border-[#C9A25D] bg-[#FFFDF9] p-5 text-center">
-            <p className="text-sm font-semibold text-[#1F1915]">
-              Belum ada catatan di tahun {year}
+        {previewMonths.length === 0 ? (
+          <div className="rounded-2xl border border-dashed border-[#C9A25D] bg-[#FFFDF9] p-4 text-center">
+            <p className="text-xs font-semibold text-[#1F1915]">
+              Belum ada catatan bulan ini
             </p>
-            <p className="mt-1 text-xs font-medium text-[#574C43]">
-              Tekan tombol + di tengah bawah untuk mencatat pemasukan atau pengeluaran pertama.
+            <p className="mt-0.5 text-[11px] font-medium text-[#574C43]">
+              Ketuk Catat atau tombol + di tengah untuk mulai mencatat.
             </p>
           </div>
         ) : (
-          <div className="space-y-3">
-            {monthlyCards.map((item) => (
-              <article
-                key={item.yearMonth}
-                data-testid={`monthly-card-${item.yearMonth}`}
-                onClick={() => setSelectedMonth(item.yearMonth)}
-                role="button"
-                tabIndex={0}
-                onKeyDown={(e) => {
-                  if (e.key === "Enter" || e.key === " ") {
-                    e.preventDefault();
-                    setSelectedMonth(item.yearMonth);
+          <div className="grid grid-cols-2 gap-3">
+            {previewMonths.map((item, idx) => {
+              const isFeatured = idx === 0;
+              return (
+                <article
+                  key={item.yearMonth}
+                  data-testid={`monthly-preview-${item.yearMonth}`}
+                  onClick={() => setSelectedMonth(item.yearMonth)}
+                  role="button"
+                  tabIndex={0}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter" || e.key === " ") {
+                      e.preventDefault();
+                      setSelectedMonth(item.yearMonth);
+                    }
+                  }}
+                  className={
+                    isFeatured
+                      ? "walnut-card cursor-pointer rounded-2xl p-3.5 text-[#FFFDF9] transition-transform active:scale-[0.98]"
+                      : "cursor-pointer rounded-2xl border border-[#E2D7C5] bg-[#FFFDF9] p-3.5 text-[#1F1915] shadow-[0_2px_8px_rgba(31,25,21,0.03)] transition-transform active:scale-[0.98]"
                   }
-                }}
-                className="walnut-card cursor-pointer rounded-2xl p-4 text-[#FFFDF9] transition-transform active:scale-[0.99]"
-              >
-                <div className="flex items-center justify-between">
-                  <h3 className="text-sm font-bold text-[#FFFDF9]">
-                    {formatMonthYearLabel(item.yearMonth)}
-                  </h3>
-                  <span
-                    className={`rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${
-                      item.badge === "Defisit"
-                        ? "bg-[#9E3329]/45 text-[#FFDAD6]"
-                        : "bg-[#C9A25D]/25 text-[#E7C37A]"
+                >
+                  <p
+                    className={`text-xs font-bold ${
+                      isFeatured ? "text-[#FFFDF9]" : "text-[#1F1915]"
                     }`}
                   >
-                    {item.badge}
-                  </span>
-                </div>
-                <p className="mt-1.5 text-base font-bold text-[#E7C37A] tabular-nums">
-                  Sisa Uang: {hidden ? "Rp ••••••" : formatRupiah(item.remaining)}
-                </p>
-                <div className="mt-2.5 h-2 w-full overflow-hidden rounded-full bg-[#FFFDF9]/15">
+                    {formatMonthYearLabel(item.yearMonth)}
+                  </p>
+                  <p
+                    className={`mt-1 text-sm font-bold tabular-nums ${
+                      isFeatured ? "text-[#E7C37A]" : "text-[#5A391E]"
+                    }`}
+                  >
+                    {hidden ? "Rp ••••••" : formatRupiah(item.remaining)}
+                  </p>
                   <div
-                    className="walnut-bar-fill h-full rounded-full transition-all"
-                    style={{ width: `${item.ratio}%` }}
-                  />
-                </div>
-                <div className="mt-2.5 flex items-center justify-between text-xs text-[#DECBB3] tabular-nums">
-                  <span>
-                    Pemasukan {hidden ? "••••" : formatRupiah(item.totalIncome)}
-                  </span>
-                  <span>
-                    Pengeluaran {hidden ? "••••" : formatRupiah(item.totalExpense)}
-                  </span>
-                </div>
-              </article>
-            ))}
+                    className={`mt-2.5 h-1.5 w-full overflow-hidden rounded-full ${
+                      isFeatured ? "bg-[#FFFDF9]/15" : "bg-[#EFE8DC]"
+                    }`}
+                  >
+                    <div
+                      className="walnut-bar-fill h-full rounded-full"
+                      style={{ width: `${item.ratio}%` }}
+                    />
+                  </div>
+                </article>
+              );
+            })}
+          </div>
+        )}
+      </section>
+
+      <section data-testid="recent-transactions-section" className="space-y-2.5">
+        <div className="flex items-center justify-between">
+          <h2 className="text-sm font-bold tracking-[-0.01em] text-[#1F1915]">
+            Riwayat Terakhir
+          </h2>
+          <a
+            href="/riwayat/"
+            className="inline-flex min-h-11 items-center gap-0.5 text-xs font-semibold text-[#8C6223]"
+          >
+            Lihat Semua
+            <ChevronRight className="size-3.5" strokeWidth={2} aria-hidden="true" />
+          </a>
+        </div>
+
+        {allTransactions.length === 0 ? (
+          <div className="rounded-2xl border border-[#E2D7C5] bg-[#FFFDF9] p-4 text-center text-xs font-medium text-[#574C43]">
+            Belum ada riwayat transaksi terbaru.
+          </div>
+        ) : (
+          <div className="divide-y divide-[#E2D7C5] rounded-2xl border border-[#E2D7C5] bg-[#FFFDF9]">
+            {allTransactions.map((tx) => {
+              const isIncome = tx.type === "INCOME";
+              const isTransfer = tx.type === "TRANSFER";
+              const isDebt = tx.type === "DEBT_PAYMENT";
+              const sign = isIncome ? "+" : isTransfer ? undefined : "-";
+              const amountColor = isIncome
+                ? "text-[#1E6B43]"
+                : isTransfer
+                  ? "text-[#8C6223]"
+                  : "text-[#9E3329]";
+
+              return (
+                <article
+                  key={tx.id}
+                  className="flex items-center justify-between gap-3 px-3.5 py-3"
+                >
+                  <div className="flex min-w-0 items-center gap-3">
+                    <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-[#EFE8DC] text-[#574C43]">
+                      {isIncome ? (
+                        <ArrowDownLeft className="size-4" strokeWidth={1.75} aria-hidden="true" />
+                      ) : isTransfer ? (
+                        <ArrowLeftRight className="size-4" strokeWidth={1.75} aria-hidden="true" />
+                      ) : isDebt ? (
+                        <Clock className="size-4" strokeWidth={1.75} aria-hidden="true" />
+                      ) : (
+                        <ArrowUpRight className="size-4" strokeWidth={1.75} aria-hidden="true" />
+                      )}
+                    </span>
+                    <div className="min-w-0">
+                      <p className="truncate text-sm font-semibold text-[#1F1915]">
+                        {tx.category}
+                      </p>
+                      <time
+                        dateTime={toDateKey(tx.occurredAt)}
+                        className="block text-[11px] font-medium text-[#75685C] tabular-nums"
+                      >
+                        {toDateKey(tx.occurredAt)}
+                      </time>
+                    </div>
+                  </div>
+                  <p className={`shrink-0 text-sm font-bold tabular-nums ${amountColor}`}>
+                    {hidden ? "Rp ••••" : formatRupiah(tx.amount, { sign })}
+                  </p>
+                </article>
+              );
+            })}
           </div>
         )}
       </section>

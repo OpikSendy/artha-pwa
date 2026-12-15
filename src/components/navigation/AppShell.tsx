@@ -6,8 +6,8 @@ import {
   Home,
   Wallet,
   Plus,
-  History,
-  FolderArchive,
+  BarChart3,
+  User,
   ArrowUpRight,
   ArrowDownLeft,
   ArrowLeftRight,
@@ -18,7 +18,7 @@ import { BottomSheet } from "@/components/ui/BottomSheet";
 import { TransactionFormSheet } from "@/components/transactions/TransactionFormSheet";
 import { DebtFormSheet } from "@/components/transactions/DebtFormSheet";
 
-type ActiveSheet =
+export type ActiveSheet =
   | null
   | "menu"
   | "EXPENSE"
@@ -26,24 +26,35 @@ type ActiveSheet =
   | "TRANSFER"
   | "DEBT";
 
+export function openArthaSheet(sheet: Exclude<ActiveSheet, null>) {
+  window.dispatchEvent(new CustomEvent("artha:open-sheet", { detail: sheet }));
+}
+
 export function AppShell({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const [activeSheet, setActiveSheet] = useState<ActiveSheet>(null);
 
   useEffect(() => {
     ensureInitialSeed().catch(() => undefined);
+
+    const handleOpen = (e: Event) => {
+      const custom = e as CustomEvent<ActiveSheet>;
+      if (custom.detail) setActiveSheet(custom.detail);
+    };
+    window.addEventListener("artha:open-sheet", handleOpen);
+    return () => window.removeEventListener("artha:open-sheet", handleOpen);
   }, []);
 
   const isSheetOpen = activeSheet !== null;
+  const normalizedPath =
+    pathname.endsWith("/") && pathname.length > 1 ? pathname.slice(0, -1) : pathname;
 
-  const navItemClass = (href: string) => {
-    const normalized = pathname.endsWith("/") && pathname.length > 1 ? pathname.slice(0, -1) : pathname;
-    const target = href.endsWith("/") && href.length > 1 ? href.slice(0, -1) : href;
-    const active = normalized === target;
-    return `flex min-h-11 flex-col items-center justify-center gap-1 transition-colors ${
+  const isGroupActive = (routes: string[]) => routes.includes(normalizedPath);
+
+  const navClass = (active: boolean) =>
+    `flex min-h-11 flex-col items-center justify-center gap-1 transition-colors ${
       active ? "text-[#8C6223] font-semibold" : "text-[#75685C] font-medium"
     }`;
-  };
 
   return (
     <div className="mx-auto flex min-h-dvh max-w-[430px] flex-col">
@@ -55,18 +66,18 @@ export function AppShell({ children }: { children: ReactNode }) {
         className="safe-bottom fixed inset-x-0 bottom-0 z-30 mx-auto max-w-[430px] border-t border-[#E2D7C5] bg-[#FFFDF9]/95 backdrop-blur-sm shadow-[0_-4px_16px_rgba(31,25,21,0.05)]"
       >
         <div className="grid h-16 grid-cols-5 items-center px-2">
-          <a href="/" data-testid="nav-beranda" className={navItemClass("/")}>
+          <a href="/" data-testid="nav-beranda" className={navClass(isGroupActive(["/"]))}>
             <Home className="size-[18px]" strokeWidth={1.65} aria-hidden="true" />
             <span className="text-[11px]">Beranda</span>
           </a>
 
           <a
             href="/kantong/"
-            data-testid="nav-kantong"
-            className={navItemClass("/kantong")}
+            data-testid="nav-tabungan"
+            className={navClass(isGroupActive(["/kantong", "/dompet"]))}
           >
             <Wallet className="size-[18px]" strokeWidth={1.65} aria-hidden="true" />
-            <span className="text-[11px]">Kantong</span>
+            <span className="text-[11px]">Tabungan</span>
           </a>
 
           <div className="flex items-center justify-center">
@@ -76,7 +87,7 @@ export function AppShell({ children }: { children: ReactNode }) {
               aria-label={isSheetOpen ? "Tutup menu catat cepat" : "Catat transaksi baru"}
               aria-expanded={isSheetOpen}
               onClick={() => setActiveSheet((prev) => (prev ? null : "menu"))}
-              className="center-fab -mt-7 flex size-14 items-center justify-center rounded-full text-[#E7C37A] transition-transform duration-150 active:scale-95"
+              className="center-fab -mt-7 flex size-14 items-center justify-center rounded-full text-[#E7C37A] ring-4 ring-[#FFFDF9] transition-transform duration-150 active:scale-95"
             >
               <Plus
                 className={`size-6 transition-transform duration-200 ${
@@ -89,21 +100,23 @@ export function AppShell({ children }: { children: ReactNode }) {
           </div>
 
           <a
-            href="/riwayat/"
-            data-testid="nav-riwayat"
-            className={navItemClass("/riwayat")}
+            href="/laporan/"
+            data-testid="nav-laporan"
+            className={navClass(
+              isGroupActive(["/laporan", "/riwayat", "/bulanan", "/anggaran", "/tagihan"])
+            )}
           >
-            <History className="size-[18px]" strokeWidth={1.65} aria-hidden="true" />
-            <span className="text-[11px]">Riwayat</span>
+            <BarChart3 className="size-[18px]" strokeWidth={1.65} aria-hidden="true" />
+            <span className="text-[11px]">Laporan</span>
           </a>
 
           <a
             href="/pengaturan/"
-            data-testid="nav-pengaturan"
-            className={navItemClass("/pengaturan")}
+            data-testid="nav-akun"
+            className={navClass(isGroupActive(["/pengaturan"]))}
           >
-            <FolderArchive className="size-[18px]" strokeWidth={1.65} aria-hidden="true" />
-            <span className="text-[11px]">Data</span>
+            <User className="size-[18px]" strokeWidth={1.65} aria-hidden="true" />
+            <span className="text-[11px]">Akun</span>
           </a>
         </div>
       </nav>
