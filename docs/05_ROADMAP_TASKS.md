@@ -5,11 +5,11 @@ Dokumen ini menjadi panduan eksekusi bertahap (*milestone-by-milestone*) untuk m
 ---
 
 ## Milestone 1: Project Scaffolding & PWA Offline Shell
-- [ ] Inisialisasi proyek **Next.js 16** (App Router, TypeScript, Tailwind CSS) menggunakan **Bun**.
-- [ ] Konfigurasi `next.config.ts` dengan `output: 'export'` dan `images: { unoptimized: true }`.
-- [ ] Buat `public/manifest.webmanifest` (nama: `ARTHA`, `display: "standalone"`, `theme_color: "#F7F3EC"`, `background_color: "#F7F3EC"`, ikon 192px, 512px, dan `apple-touch-icon.png`).
-- [ ] Konfigurasi meta tag iOS 16 di `src/app/layout.tsx` (`apple-mobile-web-app-capable`, `viewport-fit=cover`, safe area padding).
-- [ ] Setup **Service Worker** untuk precache seluruh static asset agar aplikasi terbuka 100% tanpa internet.
+- [x] Inisialisasi proyek **Next.js 16** (App Router, TypeScript, Tailwind CSS) menggunakan **Bun**.
+- [x] Konfigurasi `next.config.ts` dengan `output: 'export'` dan `images: { unoptimized: true }`.
+- [x] Buat `public/manifest.webmanifest` (nama: `ARTHA`, `display: "standalone"`, `theme_color: "#F7F3EC"`, `background_color: "#F7F3EC"`, ikon 192px, 512px, dan `apple-touch-icon.png`).
+- [x] Konfigurasi meta tag iOS 16 di `src/app/layout.tsx` (`apple-mobile-web-app-capable`, `viewport-fit=cover`, safe area padding).
+- [x] Setup **Service Worker** untuk precache seluruh static asset agar aplikasi terbuka 100% tanpa internet.
 
 ## Milestone 2: Local Database & Core Services
 - [ ] Instal `dexie` dan `dexie-react-hooks`.
