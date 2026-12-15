@@ -1,230 +1,233 @@
-# DESIGN.md (v1.1): ARTHA Personal Wealth, Wallets & Savings PWA
+# DESIGN.md (v1.2): ARTHA Personal Wealth, Wallets & Local-First Auth PWA
 
-Dokumen ini adalah hukum visual, arsitektur informasi, dan alur interaksi (*Single Source of Truth*) **Versi 1.1** untuk seluruh komponen UI/UX **ARTHA**. Setiap halaman, komponen, warna, tipografi, ikon, dan selector DOM wajib mematuhi spesifikasi v1.1 ini tanpa pengecualian.
-
----
-
-## 1. Ringkasan Evolusi Desain v1.0 ke v1.1
-
-Versi 1.1 menyempurnakan fondasi *Private Wealth Walnut & Warm Ivory* dengan struktur navigasi cepat dan alur multi-langkah ringkas bergaya **SeaBank**:
-
-1. **Hierarki Visual Kartu Bulanan (Anti-Fatigue)**:
-   - Di v1.0, seluruh kartu bulan memakai blok coklat tua (*Dark Walnut*), sehingga terasa berat saat daftar bulan memanjang.
-   - Di **v1.1**, permukaan **Dark Walnut + Bingkai Emas** dikhususkan secara eksklusif untuk **Hero Saldo Utama** dan **Kartu Bulan Aktif (`Desember 2026`)**, sedangkan kartu bulan-bulan sebelumnya (`November`, `Oktober`, `September`, dst.) menggunakan permukaan **Warm Ivory Terang (`#FFFDF9`)** berbingkai pasir/emas halus agar jauh lebih ringan dan cepat dipindai.
-2. **Beranda Lebih Padat & Informatif**:
-   - Menambahkan **8-Menu Quick Hub (`2 x 4`)** yang 100% fungsional secara offline (`Catat`, `Bulanan`, `Tabungan`, `Anggaran`, `Transfer`, `Tagihan`, `Laporan`, `Dompet`).
-   - Mengubah daftar bulanan di Beranda menjadi **Horizontal Preview 2 Kartu** (Bulan Aktif Walnut + Bulan Lalu Terang) dengan pintasan ke halaman penuh `/bulanan/`.
-   - Menambahkan section **Riwayat Terakhir** langsung di bawah Beranda.
-3. **Pemisahan `Dompet` (Sumber Dana/E-Wallet) & `Tabungan` (Kantong Target) + Alur Top-Up/Transfer 3 Langkah**:
-   - Terinspirasi dari alur *Top Up E-Wallet* SeaBank: pengguna dapat memantau saldo nyata di tiap sumber uang harian (*Rekening Utama*, *Dompet Tunai*, *ShopeePay*, *GoPay*, *OVO*, *DANA*) sekaligus memisahkan pos *Kantong Tabungan* (*Dana Darurat*, *Beli Laptop*, *Liburan*).
-   - Alur `Transfer / Top Up Dompet` menggunakan pemilih kartu visual bergaya SeaBank (*Pilih Dompet/Kantong Tujuan* -> *Input Nominal Cepat* -> *Simpan*).
-4. **Layar/Sheet `Catat Transaksi` v1.1**:
-   - Dilengkapi **Header Banner Dark Walnut** (`← Catat Transaksi`), **Segmented Switcher** (`Pengeluaran` | `Pemasukan` | `Transfer` | `Utang`), kotak input nominal putih bersih (`Rp 150.000`), serta **Grid Ikon Kategori Lingkaran Emas (`3 x 2`)** yang taktil dan seragam.
-   - Mendukung **Edit Transaksi** (tap baris transaksi lama untuk ubah nominal/kategori/catatan), bukan hanya hapus.
+Dokumen ini adalah hukum visual, arsitektur informasi, dan alur interaksi (*Single Source of Truth*) **Versi 1.2** untuk seluruh komponen UI/UX **ARTHA**. Setiap halaman, alur pembuka (*Splash, Onboarding, Login, Daftar*), warna, tipografi, logo, ikon, dan selector DOM wajib mematuhi spesifikasi v1.2 ini tanpa pengecualian.
 
 ---
 
-## 2. Color Architecture & WCAG AA Contrast Tokens
+## 1. Ringkasan Evolusi Desain ke Versi 1.2
+
+Versi 1.2 memperluas fondasi v1.1 (*Private Wealth Walnut & Warm Ivory*, *8-Menu Quick Hub*, *SPA No-Reload*, dan *Custom `<ArthaSelect />`*) dengan **Identitas Logo Resmi** serta **Gerbang Pengalaman Pengguna Awal (*First-Time & Returning Auth Flow*)** yang tetap bekerja **100% offline**:
+
+1. **Integrasi & Optimasi Logo Resmi (`artha-logo`)**:
+   - Mengadopsi emblem resmi **ARTHA** (squircle kayu walnut berbingkai emas dengan monogram `'A'` emas bertekstur, koin bintang, dan panah pertumbuhan).
+   - File sumber `public/icons/artha-logo.jpeg` (`2.17 MB`) wajib diproses menjadi aset ringan teroptimasi (`artha-logo-ui.webp` / `.png` `< 40 KB` tanpa margin putih luar) untuk Splash Screen & Header Login, serta di-crop penuh (*full-bleed*) menjadi `apple-touch-icon.png` (`180x180`), `icon-192.png`, dan `icon-512.png` agar ikon di Home Screen iPhone X tidak memiliki pinggiran putih.
+2. **Splash Screen Berkelas Prioritas**:
+   - Latar penuh tekstur kayu **Dark Walnut** vertikal dengan garis bingkai emas tipis di sekeliling layar (`inset: 12px`), menampilkan emblem resmi `ARTHA`, wordmark serif emas, dan indikator muat emas tipis selama inisialisasi database lokal (`~600ms`, cepat dan tidak menahan pengguna secara artifisial).
+3. **3-Slide Interactive Onboarding (Khusus Pengguna Pertama)**:
+   - Hanya muncul jika belum ada profil akun lokal di perangkat.
+   - Menampilkan 3 proposisi nilai utama ARTHA (*Pantau Sisa Uang Tiap Bulan*, *Catat Transaksi Lebih Cepat*, *Atur Target Tabunganmu*) menggunakan ilustrasi komposisi kartu vektor/CSS tajam (ringan KB untuk precache offline), tombol `Lewati` di kanan atas, indikator titik progres emas, dan tombol aksi `Daftar Sekarang` / `Masuk`.
+4. **Sistem Akun Lokal, Wizard Daftar 3 Langkah & PIN Cepat (100% Offline-Authentic)**:
+   - **Adaptasi Jujur Tanpa Server Cloud**: Seluruh kredensial (`Kata Sandi` & opsional `PIN 6 Digit`) di-hash secara lokal menggunakan **Web Crypto API (`SHA-256` / `PBKDF2`)** di IndexedDB, tidak pernah disimpan dalam bentuk teks telanjang (*plaintext*).
+   - **Pengganti Tombol OAuth Online**: Karena tombol *"Masuk dengan Google"* membutuhkan koneksi internet & server OAuth (yang akan menjadi tombol mati saat offline), slot sekunder pada layar `Masuk` diganti dengan fitur yang benar-benar krusial bagi pengguna PWA iOS: **`Pulihkan Akun dari Cadangan (.json)`**, sehingga pengguna dapat langsung memulihkan akun beserta seluruh riwayat tabungannya dari aplikasi *Files* iPhone.
+   - **Personalisasi Siklus Keuangan di Langkah 3 Pendaftaran**: Pengguna langsung dapat mengisi **`Saldo Awal Bulan Ini`**, memilih **`Tanggal Mulai Bulanan`** (`Tgl 1`, `Tgl 25`, `Tgl 28` mengikuti siklus gajian), dan menetapkan **`Target Sisa Bulanan`**.
+
+---
+
+## 2. State Machine Alur Masuk Aplikasi (v1.2)
+
+```mermaid
+flowchart TD
+    Boot["Buka Aplikasi (Home Screen iPhone X)"] --> Splash["Splash Screen Walnut & Gold (~600ms)"]
+    Splash --> CheckProfile{"Profil Lokal Ada di IndexedDB?"}
+
+    CheckProfile -->|"Belum Ada (Pengguna Baru)"| Onboarding["Onboarding 3 Slide (Bisa Lewati)"]
+    Onboarding -->|"Daftar Sekarang"| Reg1["Daftar Langkah 1: Buat Akun Baru"]
+    Reg1 --> Reg2["Daftar Langkah 2: Kata Sandi & Toggle PIN 6 Digit"]
+    Reg2 --> Reg3["Daftar Langkah 3: Saldo Awal, Siklus Tgl, Target Sisa"]
+    Reg3 -->|"Selesai & Mulai / Atur Nanti"| Beranda["Beranda Utama ARTHA (Sesi Terbuka)"]
+
+    Onboarding -->|"Masuk / Sudah Punya Backup"| Login["Halaman Masuk (Email + Kata Sandi / Pulihkan .json)"]
+
+    CheckProfile -->|"Sudah Ada & Sesi Terkunci"| CheckPin{"PIN 6 Digit Aktif?"}
+    CheckPin -->|"Ya"| PinPad["Layar Cepat PIN 6 Digit (atau Pilih Kata Sandi)"]
+    CheckPin -->|"Tidak"| Login
+    PinPad -->|"Valid"| Beranda
+    Login -->|"Valid / Restore Sukses"| Beranda
+
+    CheckProfile -->|"Sudah Ada & Sesi Aktif"| Beranda
+    Beranda -->|"Ketuk Kunci Aplikasi di Tab Akun"| CheckPin
+```
+
+---
+
+## 3. Color Architecture & WCAG AA Contrast Tokens
 
 Seluruh rasio kontras teks terhadap latar belakangnya dikunci minimal **>= 4.5:1** (WCAG AA normal text) dan **>= 3.0:1** untuk batas komponen UI.
 
 ### A. Light Canvas & Card Surfaces
 | CSS Variable | Hex | Peruntukan |
 | :--- | :--- | :--- |
-| `--bg-canvas` | `#F7F3EC` | Latar utama seluruh halaman (*Warm Ivory Paper*) |
-| `--bg-surface` | `#FFFDF9` | Permukaan kartu terang (Kartu Bulan Historis, Quick Hub Tile, Kotak Input Nominal, Kartu Kantong/Dompet, Riwayat) |
-| `--bg-surface-muted` | `#EFE8DC` | Container ikon netral, latar segmented switch, track progress bar terang |
-| `--border-subtle` | `#E2D7C5` | Garis batas halus 1px pada kartu terang & pemisah daftar transaksi |
-| `--border-gold` | `#C9A25D` | Bingkai emas (1px - 1.5px) pada kartu Walnut, pill tahun aktif (`2026`), dan Center FAB |
+| `--bg-canvas` | `#F7F3EC` | Latar utama halaman Onboarding, Login, Daftar, dan seluruh layar aplikasi (*Warm Ivory Paper*) |
+| `--bg-surface` | `#FFFDF9` | Permukaan kartu terang, field input form putih bersih, kartu Saldo Awal, popover `<ArthaSelect />` |
+| `--bg-surface-muted` | `#EFE8DC` | Track progress bar langkah pendaftaran, container ikon netral, segmented switch |
+| `--border-subtle` | `#E2D7C5` | Garis batas halus 1px pada input form, kartu terang, & pemisah daftar transaksi |
+| `--border-gold` | `#C9A25D` | Bingkai emas (1px - 1.5px) pada Splash frame, kartu Walnut, kartu Saldo Awal, dan Center FAB |
 
-### B. Signature Dark Walnut Surface (Khusus Hero, Bulan Aktif, Header Catat & Primary CTA)
+### B. Signature Dark Walnut Surface (Splash, Hero, Bulan Aktif, Header Catat & Primary CTA)
 | Token | Nilai | Peruntukan |
 | :--- | :--- | :--- |
-| `--walnut-gradient` | `linear-gradient(165deg, #3D2616 0%, #2B1A0E 55%, #21130A 100%)` | Latar Hero Card, Kartu Bulan Aktif, Header `Catat Transaksi`, dan tombol `Simpan Transaksi` |
-| `--walnut-grain` | `repeating-linear-gradient(8deg, rgba(255,245,230,0.025) 0px, rgba(255,245,230,0.025) 1px, transparent 1px, transparent 5px)` | Tekstur serat kayu halus murni CSS (tanpa aset gambar eksternal agar 0ms saat offline) |
+| `--walnut-splash` | `linear-gradient(180deg, #432A18 0%, #2B1A0E 50%, #1D1008 100%)` | Latar penuh Splash Screen dengan serat kayu vertikal halus |
+| `--walnut-gradient` | `linear-gradient(165deg, #3D2616 0%, #2B1A0E 55%, #21130A 100%)` | Latar Hero Card, Kartu Bulan Aktif, Header `Catat Transaksi`, serta tombol utama (`Lanjut`, `Masuk`, `Daftar Sekarang`, `Selesai & Mulai`) |
 | `--walnut-rim` | `1.5px solid #C9A25D` + `inset 0 1px 0 rgba(235, 204, 142, 0.22)` | Efek bingkai emas metalik pada kartu Walnut & tombol CTA utama |
 | `--walnut-ink-primary` | `#FFFDF9` | Teks putih hangat di atas permukaan Walnut (kontras > 14:1) |
-| `--walnut-ink-gold` | `#E7C37A` | Angka utama saldo di atas Walnut (`Rp 28.450.000`, kontras 8.4:1) |
-| `--walnut-ink-muted` | `#DECBB3` | Label sekunder (`Total Sisa Uang`, `Sisa Uang Bulan Ini`) di atas Walnut (kontras 9.1:1) |
-| `--walnut-track` | `rgba(255, 253, 249, 0.14)` | Track latar progress bar di dalam kartu Walnut |
-| `--gold-bar-fill` | `linear-gradient(90deg, #B88E46 0%, #E7C37A 100%)` | Isi progress bar emas (dipakai baik di kartu Walnut maupun kartu Bulan Historis terang) |
+| `--walnut-ink-gold` | `#E7C37A` | Wordmark `ARTHA` di Splash & angka utama saldo di Hero Card (kontras 8.4:1) |
+| `--walnut-ink-muted` | `#DECBB3` | Subjudul `Kelola Keuangan Pribadi` di Splash & label sekunder di atas Walnut |
+| `--gold-bar-fill` | `linear-gradient(90deg, #B88E46 0%, #E7C37A 100%)` | Isi progress bar wizard pendaftaran (`Langkah 1-3`), shimmer bar Splash, dan progress bar kartu bulanan |
 
-### C. Ink Hierarchy (Di Atas Latar Terang `#F7F3EC` / `#FFFDF9`)
-| CSS Variable | Hex | Kontras vs `#F7F3EC` | Peruntukan |
+### C. Ink Hierarchy & Form Controls (Di Atas Latar Terang `#F7F3EC` / `#FFFDF9`)
+| Token | Hex | Kontras vs `#F7F3EC` | Peruntukan |
 | :--- | :--- | :--- | :--- |
-| `--ink-primary` | `#1F1915` | `14.8 : 1` | Judul halaman, judul bulan historis, angka `Rp 5.200.000` di kartu terang, nama transaksi |
-| `--ink-walnut-accent` | `#5A391E` | `9.6 : 1` | Angka input aktif besar (`Rp 150.000`) pada kotak `Jumlah Uang` |
-| `--ink-secondary` | `#574C43` | `7.2 : 1` | Label menu Quick Hub, subjudul, kategori, input form |
-| `--ink-muted` | `#75685C` | `4.75 : 1` | Tanggal transaksi, ringkasan `Pemasukan · Pengeluaran` kecil pada kartu bulan terang |
+| `--ink-primary` | `#1F1915` | `14.8 : 1` | Judul Onboarding, `Selamat Datang`, `Buat Akun Baru`, label input form, nilai input teks |
+| `--ink-walnut-accent` | `#5A391E` | `9.6 : 1` | Angka input besar (`Rp 5.000.000` pada `Saldo Awal Bulan Ini` & `Rp 150.000` pada `Jumlah Uang`) |
+| `--ink-secondary` | `#574C43` | `7.2 : 1` | Deskripsi Onboarding, subjudul langkah pendaftaran, checklist syarat kata sandi |
+| `--ink-muted` | `#75685C` | `4.75 : 1` | Indikator `Langkah 1 dari 3`, placeholder input yang tetap terbaca jelas |
+| `--accent-bronze` | `#8C6223` | `4.9 : 1` | Tombol teks `Lewati`, `Lupa Kata Sandi?`, `Daftar`, `Atur Nanti`, pill siklus aktif (`Tgl 25`), toggle switch ON |
 
-> **Larangan Kontras Rendah**: Dilarang memakai `text-slate-400`, `text-stone-400` (`#A8A29E`), atau teks abu-abu di bawah rasio `4.5:1`.
+> **Larangan Kontras Rendah & Larangan Nama Klise**:
+> 1. Dilarang memakai `text-slate-400` / `text-stone-400` di bawah rasio kontras `4.5:1`.
+> 2. **Dilarang keras** menggunakan nama placeholder klise AI seperti `"Budi Santoso"`, `"Siti Aminah"`, atau `"John Doe"` pada contoh input `Nama Lengkap` maupun data uji. Gunakan nama Indonesia yang autentik dan beragam seperti `"Bagus Tri Wicaksono"`, `"Satjan Lingga"`, `"Cut Mutia"`, atau `"Ni Luh Putu"`.
 
-### D. Champagne-Gold Medallion & Semantic Financial Tokens
-| Token | Nilai | Peruntukan |
+---
+
+## 4. Brand Asset, Typography & UI Control Standards
+
+### A. Brand Emblem (`artha-logo`)
+- **Sumber**: `public/icons/artha-logo.jpeg` diproses menjadi:
+  - `public/icons/artha-emblem.png` (atau `.webp`, ukuran `256x256`, sudut `rounded-[24%]`, tanpa margin putih luar, ukuran file `< 40 KB`) untuk ditampilkan di Splash Screen (`112x112px`) dan Halaman Masuk (`76x76px`).
+  - `public/icons/apple-touch-icon.png` (`180x180`), `icon-192.png`, `icon-512.png` hasil *center-crop* penuh di dalam area kayu walnut agar tampil rapi di Home Screen iOS 16.
+
+### B. Tipografi & Aturan Angka
+- **Wordmark (`ARTHA`)**: **Cormorant Garamond** Bold `700`, kapital, `letter-spacing: 0.06em`.
+- **UI Headings, Onboarding & Form**: **Plus Jakarta Sans** (`400`, `500`, `600`, `700`) ter-bundle lokal:
+  - Judul Onboarding & Wizard (`h1`): `22px` - `24px`, weight `700`, tracking `-0.02em`, line-height `1.22`.
+  - Seluruh nominal Rupiah, PIN, persentase, dan tanggal wajib memakai `tabular-nums`.
+  - Dilarang memakai `font-mono` developer maupun karakter *em dash* di seluruh UI.
+
+### C. Custom Controls & Spacing Laws
+1. **No-Scrollbar Global**: Visual scrollbar dinonaktifkan (`scrollbar-width: none`, `::-webkit-scrollbar { display: none }`) di seluruh container.
+2. **Custom Picker (`<ArthaSelect />`)**: Dilarang memakai tag `<select>` bawaan OS. Seluruh pilihan dropdown wajib memakai komponen custom `<ArthaSelect />` berpermukaan `#FFFDF9` dengan highlight item aktif `#3B2516`.
+3. **Anti-Clipped Card/Chip Bars**: Setiap baris pill/chip horizontal wajib memakai `-mx-4 flex gap-2.5 overflow-x-auto px-4 py-2` agar bayangan, border, dan teks tidak terpotong.
+4. **iPhone X Safe Area & Anti-Zoom**: Viewport acuan `375 x 812 px`, wajib `safe-top` / `safe-bottom`, target sentuh minimal `44 x 44 px`, dan seluruh `<input>` memiliki `font-size >= 16px` agar Safari iOS 16 tidak melakukan zoom otomatis.
+
+---
+
+## 5. Blueprint Layar Baru Versi 1.2 (Splash, Onboarding, Login & Daftar)
+
+> **Catatan Navigasi**: Selama pengguna berada di layar **Splash**, **Onboarding**, **Login**, **PIN Unlock**, atau **Daftar**, **5-Slot Bottom Dock & Center FAB disembunyikan** agar fokus layar penuh 100%.
+
+### Layar 0: Splash Screen (`data-testid="splash-screen"`)
+- **Visual**: Latar penuh `--walnut-splash` dengan bingkai garis emas dalam (`inset-3 rounded-[28px] border border-[#C9A25D]/65`).
+- **Konten Tengah**:
+  - Emblem resmi `artha-emblem.png` (`112x112px`, `rounded-[26px]`, shadow `0 16px 36px rgba(0,0,0,0.45)`).
+  - Wordmark `ARTHA` (`30px`, Cormorant Garamond Bold, `#E7C37A`) + subjudul `Kelola Keuangan Pribadi` (`13px`, `#DECBB3`).
+- **Konten Bawah**:
+  - Track tipis (`w-44 h-1.5 rounded-full bg-[#FFFDF9]/12 border border-[#C9A25D]/30`) dengan kilau emas bergerak (`--gold-bar-fill`).
+  - Durasi transisi halus `~600ms` setelah pembacaan status profil IndexedDB selesai.
+
+---
+
+### Layar 1: Onboarding 3 Slide (`data-testid="onboarding-view"`)
+- **Top Bar**: Tombol `Lewati` di kanan atas (`data-testid="onboarding-skip-btn"`, `min-h-11 px-3 text-xs font-bold text-[#8C6223]`) pada Slide 1 & 2.
+- **Area Ilustrasi Tengah (Komposisi UI Taktil Murni CSS/SVG Tanpa Gambar Berat)**:
+  - **Slide 1 (`Pantau Sisa Uang Tiap Bulan`)**: Susunan kartu mini miring/berlapis yang merepresentasikan kartu *Desember Rp 6.750.000* (Walnut) di atas *November Rp 5.200.000* & *Oktober Rp 5.550.000* (Ivory) lengkap dengan aksen grafik naik emas.
+    - Deskripsi: *"Lihat sisa saldo, pemasukan, dan pengeluaran bulanan dalam satu tampilan rapi."*
+  - **Slide 2 (`Catat Transaksi Lebih Cepat`)**: Siluet bingkai layar dengan 3 kapsul kategori melayang (`Makan`, `Belanja`, `Transport`) dan medali tombol `+` Walnut-Emas.
+    - Deskripsi: *"Cukup sekali sentuh untuk mencatat pengeluaran dan pemasukan harianmu."*
+  - **Slide 3 (`Atur Target Tabunganmu`)**: Ilustrasi brankas/kantong emas bersama dompet terpisah dan grafik pertumbuhan.
+    - Deskripsi: *"Wujudkan rencana keuanganmu dengan kantong tabungan yang terukur."*
+- **Footer Navigasi**:
+  - **Indikator 3 Titik**: Titik aktif berupa cincin/kapsul emas `#C9A25D`, titik lainnya `#DECBB3`.
+  - **Slide 1 & 2**: 1 tombol penuh Walnut+Gold **`Lanjut`** (`data-testid="onboarding-next-btn"`).
+  - **Slide 3**: 2 tombol bertumpuk:
+    1. Primary Walnut+Gold: **`Daftar Sekarang`** (`data-testid="onboarding-register-btn"`).
+    2. Secondary Outlined Ivory (`bg-[#FFFDF9] border border-[#C9A25D] text-[#1F1915]`): **`Masuk`** (`data-testid="onboarding-login-btn"`).
+
+---
+
+### Layar 2: Halaman Masuk (`data-testid="login-view"`) & Quick PIN Unlock (`data-testid="pin-unlock-view"`)
+
+#### A. Halaman `Selamat Datang` (Login Email & Kata Sandi)
+1. **Header**: Emblem `artha-emblem.png` (`76x76px`) di tengah atas, wordmark `ARTHA`, subteks `Kelola Keuangan Pribadi`, diikuti judul `Selamat Datang` (`22px`, bold) dan `Masuk untuk kelola keuanganmu`.
+2. **Form Input**:
+   - `Email`: Input `#FFFDF9` berbingkai `#E2D7C5` (`placeholder="nama@email.com"`).
+   - `Kata Sandi`: Input password dengan tombol ikon mata (`min-h-11 min-w-11`) untuk lihat/sembunyikan sandi.
+   - Tautan kanan: `Lupa Kata Sandi?` (membuka sheet *Reset Sandi Lokal* menggunakan verifikasi PIN 6 Digit atau Kode Pemulihan akun).
+3. **Tombol Aksi**:
+   - Primary Walnut+Gold: **`Masuk`** (`data-testid="login-submit-btn"`).
+   - Pembatas garis tipis dengan teks `atau`.
+   - Secondary Ivory Button: **`Pulihkan dari File Cadangan (.json)`** (`data-testid="login-restore-btn"`) untuk memulihkan akun & seluruh transaksi langsung dari *Files* iPhone secara offline.
+   - Footer teks: `Belum punya akun?` **`Daftar`** (`data-testid="goto-register-btn"`).
+
+#### B. Quick PIN 6-Digit Unlock (Jika Pengguna Mengaktifkan PIN)
+- Menampilkan emblem `ARTHA`, sapaan `Halo, <Nama Panggilan>`, 6 bulatan indikator PIN emas, keypad numerik taktil `3 x 4` (`min-h-14` per tombol angka), serta tautan bawah `Masuk dengan Kata Sandi`.
+
+---
+
+### Layar 3: Wizard Daftar 3 Langkah (`data-testid="register-view"`)
+Memiliki header seragam di bagian atas: tombol kembali `←` di kiri, teks `Langkah X dari 3` di kanan, dan **Gold Progress Bar** penuh (`h-2.5 rounded-full bg-[#EFE8DC]` dengan fill `--gold-bar-fill` selebar `33%`, `66%`, `100%`).
+
+#### Langkah 1 dari 3: `Buat Akun Baru`
+- Subjudul: *"Masukkan data dasarmu terlebih dahulu."*
+- Field:
+  1. `Nama Lengkap` (`placeholder="Contoh: Bagus Tri Wicaksono"`, wajib diisi).
+  2. `Email` (`placeholder="nama@email.com"`, wajib format email valid).
+  3. `Nomor HP (Opsional)` (`inputMode="tel"`, `placeholder="0812-xxxx-xxxx"`).
+- Checkbox Persetujuan (`min-h-11` area klik): *"Saya menyetujui penyimpanan data keuangan secara lokal di perangkat ini"*.
+- CTA Bawah: **`Lanjut`** (Walnut+Gold).
+
+#### Langkah 2 dari 3: `Amankan Akunmu`
+- Subjudul: *"Buat kata sandi yang kuat untuk akunmu."*
+- Field:
+  1. `Kata Sandi` + tombol mata show/hide.
+  2. `Konfirmasi Kata Sandi` + tombol mata show/hide.
+- **Kotak Checklist Validasi Real-Time (`#FFFDF9`, border `#E2D7C5`)**:
+  - `✓ Minimal 8 karakter` (berubah hijau `#1E6B43` saat terpenuhi)
+  - `✓ Kombinasi huruf dan angka` (berubah hijau `#1E6B43` saat terpenuhi)
+- **Kartu Toggle `Aktifkan PIN 6 Digit`**:
+  - Switch iOS bergaya emas (`#C9A25D` saat aktif).
+  - Bila diaktifkan, muncul field input **PIN 6 Digit** (`inputMode="numeric"`, `maxLength={6}`) tepat di bawahnya beserta **Kode Pemulihan Lokal** singkat untuk cadangan lupa sandi.
+- CTA Bawah: **`Lanjut`** (Walnut+Gold).
+
+#### Langkah 3 dari 3: `Atur Dompet Awal`
+- Subjudul: *"Siapkan saldo untuk kartu bulananmu."*
+- Field:
+  1. **Kartu Fokus `Saldo Awal Bulan Ini`**:
+     - Kartu putih `#FFFDF9` berbingkai `#C9A25D`, label tengah `Saldo Awal Bulan Ini`, nominal besar `Rp 5.000.000` (`28px`, bold `#8C6223` / `#5A391E`, `tabular-nums`) + chip cepat (`+500rb`, `+1jt`, `+5jt`).
+     - Jika diisi `> Rp 0`, otomatis mengisi saldo `Rekening Utama` sekaligus mencatat transaksi `Saldo Awal` agar kartu bulan aktif langsung terbentuk.
+  2. **`Tanggal Mulai Bulanan` (Siklus Gajian)**:
+     - 3 tombol pill sejajar: **`Tgl 1`**, **`Tgl 25`**, **`Tgl 28`** (pill aktif memakai gradasi emas/bronze `#8C6223` dengan teks `#FFFDF9`).
+  3. **`Target Sisa Bulanan`**:
+     - Input nominal `#FFFDF9` (`placeholder="Rp 1.500.000"`), disimpan di profil untuk menjadi acuan indikator `Hemat` pada kartu bulanan & halaman Laporan.
+- **Footer Aksi**:
+  - Primary Walnut+Gold: **`Selesai & Mulai`** (`data-testid="register-finish-btn"`).
+  - Secondary Link di bawahnya: **`Atur Nanti`** (`data-testid="register-skip-setup-btn"`, menyimpan akun dengan saldo awal `Rp 0` dan langsung masuk ke Beranda).
+
+---
+
+## 6. Layar Inti Aplikasi (Tetap Konsisten dengan v1.1 + Integrasi Profil v1.2)
+
+1. **Beranda (`/`)**: Menampilkan sapaan halus `Halo, <Nama Panggilan>` di subheader `ARTHA`, Hero Balance Card Dark Walnut, **8-Menu Quick Hub (`2x4`)**, Preview **2 Kartu Bulanan** (Walnut + Ivory), dan **Riwayat Terakhir**.
+2. **Bulanan (`/bulanan/`)**: Pemilih tahun `<ArthaSelect variant="gold" />`, kartu Bulan Aktif Dark Walnut (dengan indikator progres terhadap `Target Sisa Bulanan` jika diatur), dan kartu bulan historis Warm Ivory.
+3. **Catat & Edit Transaksi (`TransactionFormSheet`)**: Header Dark Walnut, Segmented Switcher (`Pengeluaran`, `Pemasukan`, `Transfer`, `Utang`), kotak `Jumlah Uang`, dan Grid `3x2` Medali Kategori Champagne-Gold.
+4. **Tabungan (`/kantong/`) & Dompet (`/dompet/`)**: Pemisahan kantong target vs sumber dana e-wallet/rekening + alur Transfer 3 Langkah ala SeaBank.
+5. **Anggaran (`/anggaran/`), Tagihan (`/tagihan/`), Laporan (`/laporan/`), & Riwayat (`/riwayat/`)**: Lengkap dengan `<ArthaSelect />` filter bulan dan bar chip horizontal anti-terpotong.
+6. **Akun & Data (`/pengaturan/`) — Diperbarui di v1.2**:
+   - **Kartu Profil Pengguna**: Menampilkan avatar inisial/emblem, `Nama Lengkap`, `Email`, siklus `Mulai Tanggal <X>`, `Target Sisa Bulanan`, serta tombol `Edit Profil` dan tombol **`Kunci Aplikasi (Keluar)`** (`data-testid="lock-app-btn"`).
+   - **Keamanan Lokal**: Ubah Kata Sandi / Aktifkan atau Ubah PIN 6 Digit.
+   - **Cadangan & Ekspor**: `Simpan Cadangan ke iPhone (.json)` (kini ikut menyertakan profil & pengaturan siklus, tanpa membocorkan sesi terbuka), `Pulihkan dari File Cadangan`, dan `Unduh Rekap Transaksi (.csv)`.
+
+---
+
+## 7. Anti-Slop Gate & Standardized Semantic `data-testid` Matrix (v1.2)
+
+- **Hard-Blocked**: Warna `indigo-*`, `violet-*`, `purple-*`, `fuchsia-*`, efek neon blur (`blur-3xl`), `<Sparkles />`, `<select>` OS default, tombol OAuth palsu yang mati saat offline, serta nama dummy klise (`Budi Santoso`, `John Doe`).
+
+| Komponen / Layar | Elemen HTML5 | `data-testid` Wajib |
 | :--- | :--- | :--- |
-| `--medallion-idle` | `linear-gradient(145deg, #F3EAD8 0%, #E4D2B2 100%)` + border `#D4B886` | Lingkaran ikon kategori (`52x52px`) kondisi normal pada layar `Catat Transaksi` |
-| `--medallion-active` | `linear-gradient(145deg, #D5AE67 0%, #9F722C 100%)` + ring `2px solid #2B1A0E` | Lingkaran ikon kategori terpilih (ikon & label tegas) |
-| `--pill-gold` | `linear-gradient(145deg, #DFC082 0%, #B88E46 100%)` dengan teks `#1F1915` | Badge dropdown pemilih tahun (`2026 ▾`, kontras teks `7.8:1`) |
-| `--accent-bronze` | `#8C6223` | Tab aktif di Bottom Nav, chip filter aktif (`Semua` dengan teks `#FFFDF9`), wordmark `ARTHA` |
-| `--semantic-income` | `#1E6B43` (tint `#E6F2EB`) | Nominal pemasukan (`+Rp 8.500.000`) & indikator tren masuk (`↗`) |
-| `--semantic-expense` | `#9E3329` (tint `#F8EAE8`) | Nominal pengeluaran (`-Rp 185.000`), indikator keluar (`↓`), peringatan anggaran melebihi batas |
-
----
-
-## 3. Typography & Numeric Precision
-
-Seluruh font di-bundle lokal (`@fontsource/cormorant-garamond` & `@fontsource/plus-jakarta-sans`) dan masuk precache Service Worker agar 100% identik saat offline.
-
-1. **Brand Wordmark (`ARTHA`)**: **Cormorant Garamond** Bold `700`, kapital, `letter-spacing: 0.06em`, warna `#8C6223`.
-2. **UI Headings & Body**: **Plus Jakarta Sans** (`400`, `500`, `600`, `700`):
-   - Judul Layar (`h1`): `20px` - `22px`, weight `700`, tracking `-0.02em`.
-   - Judul Section (`h2`): `15px` - `16px`, weight `700`, tracking `-0.01em`.
-   - Label Quick Hub (`2x4`): `11px` - `12px`, weight `600`, warna `#1F1915`, 1 baris rata tengah.
-3. **Presisi Angka Rupiah (`tabular-nums`)**:
-   - Wajib `tabular-nums` di seluruh angka saldo, input nominal, persentase anggaran, dan tanggal.
-   - Hero Saldo & Input Nominal `Jumlah Uang`: `28px`, weight `700`, tracking `-0.02em`.
-   - Angka `Sisa Uang` pada Kartu Bulan (`Bulanan`): `22px` - `24px`, weight `700` (emas `#E7C37A` di kartu bulan aktif Walnut; espresso `#1F1915` di kartu bulan historis terang).
-   - Dilarang memakai `font-mono` developer maupun karakter *em dash* di seluruh UI; gunakan titik tengah (`·`), titik dua (`:`), atau tanda hubung standar (`-`).
-
----
-
-## 4. iPhone X (iOS 16.x.x) Viewport, Safe Area & Touch Laws
-
-Acuan utama adalah **iPhone X (`375px x 812px` CSS viewport, `@3x` Super Retina)** dalam mode Standalone PWA:
-
-1. **Safe Area Notch & Home Indicator**:
-   - Bagian atas halaman / Walnut Header Banner memakai `padding-top: max(16px, env(safe-area-inset-top))`.
-   - Bottom Navigation Dock memakai `padding-bottom: max(12px, env(safe-area-inset-bottom))`.
-   - Area konten utama memiliki `padding-bottom: 116px` agar item paling bawah tidak pernah tertutup oleh Center FAB maupun Bottom Nav.
-2. **Anti Auto-Zoom Safari iOS 16**:
-   - Seluruh `<input>`, `<select>`, dan `<textarea>` wajib memiliki `font-size >= 16px`.
-3. **Target Sentuh Taktil**:
-   - Semua kontrol interaktif (tile Quick Hub, medali kategori, tombol mata privasi, dropdown tahun/bulan, item transaksi) wajib minimal **`44px x 44px`**.
-
----
-
-## 5. Arsitektur Navigasi v1.1 (Bottom Dock + 8-Menu Quick Hub)
-
-### A. 5-Slot Bottom Dock (`<nav data-testid="bottom-nav">`)
-Mengikuti struktur v1.1 dengan Center FAB yang menonjol di tengah:
-1. **`Beranda`** (`/`, ikon `Home`): Ringkasan saldo, Quick Hub `2x4`, preview bulanan, dan riwayat terakhir.
-2. **`Tabungan`** (`/kantong/`, ikon `Wallet`): Switcher terpadu antara **Kantong Tabungan (Target)** dan **Dompet / E-Wallet (Sumber Dana)**.
-3. **`Center FAB (+)`** (`data-testid="center-fab-btn"`): Lingkaran `56x56px` Dark Walnut berbingkai cincin emas ganda (`border: 2px solid #C9A25D` + ring luar tipis `#FFFDF9`), membuka **Catat Transaksi v1.1**.
-4. **`Laporan`** (`/laporan/`, ikon `BarChart3`): Ringkasan pengeluaran per kategori, status anggaran, serta akses langsung ke `Riwayat Transaksi` penuh (`/riwayat/`).
-5. **`Akun`** (`/pengaturan/`, ikon `User`): Profil pengguna lokal, Cadangan & Pemulihan `.json`, Ekspor `.csv`, serta panduan PWA iPhone.
-
-### B. 8-Menu Quick Hub di Beranda (`2 x 4` Grid, `<section data-testid="quick-hub-grid">`)
-Setiap tile berupa kartu `#FFFDF9` (`rounded-2xl`, border `1px solid #E2D7C5`, tinggi minimal `74px`, ikon medali emas hangat `#8C6223` / `#574C43`, **100% fungsional offline**):
-
-| Baris | Slot 1 | Slot 2 | Slot 3 | Slot 4 |
-| :--- | :--- | :--- | :--- | :--- |
-| **Atas** | **`Catat`** (Buka modal `Catat Transaksi`) | **`Bulanan`** (Ke `/bulanan/` Sisa Uang Tiap Bulan) | **`Tabungan`** (Ke `/kantong/` Kantong Target) | **`Anggaran`** (Ke `/anggaran/` Batas Kategori) |
-| **Bawah** | **`Transfer`** (Alur Pindah Kantong / Top Up E-Wallet) | **`Tagihan`** (Ke `/tagihan/` Tagihan & Utang/Piutang) | **`Laporan`** (Ke `/laporan/` Grafik & Rasio) | **`Dompet`** (Ke `/dompet/` Rekening, Tunai & E-Wallet) |
-
----
-
-## 6. Screen-by-Screen & User Flow Blueprint (v1.1)
-
-### Screen 1: Beranda (`/`)
-1. **Header Bersih**: Wordmark serif `ARTHA` + subjudul `Kelola Keuangan Pribadi` di kiri; tombol ikon **Privasi Saldo (Mata)** di kanan/di dalam Hero Card (tanpa lonceng notifikasi mati dan tanpa badge status teknis).
-2. **Hero Balance Card (Dark Walnut)**:
-   - `Total Sisa Uang` + angka emas `Rp 28.450.000` (`tabular-nums`) + toggle mata (`Rp ••••••••`).
-   - 2 kolom bawah dipisah garis vertikal tipis `rgba(222,203,179,0.2)`:
-     - `Total Pemasukan`: `Rp 45.200.000` + ikon panah naik hijau (`#4ADE80` / `#7AD49B` di atas latar gelap).
-     - `Total Pengeluaran`: `Rp 16.750.000` + ikon panah turun terakota terang (`#F29B8E`).
-3. **8-Menu Quick Hub (`2 x 4`)**: Sesuai matriks pada Bagian 5B.
-4. **Preview `Sisa Uang Tiap Bulan` (2-Card Horizontal Row)**:
-   - Header section: `Sisa Uang Tiap Bulan` + tautan `Lihat Semua >` menuju `/bulanan/`.
-   - Grid 2 kolom berdampingan (atau horizontal snap scroll):
-     - **Kartu Kiri (Bulan Aktif, mis. `Desember 2026`)**: Permukaan **Dark Walnut + Gold Rim**, `Sisa: Rp 6.750.000`, progress bar emas.
-     - **Kartu Kanan (Bulan Lalu, mis. `November 2026`)**: Permukaan **Warm Ivory `#FFFDF9` + Border `#E2D7C5`**, `Sisa: Rp 5.200.000`, progress bar emas.
-5. **Section `Riwayat Terakhir`**:
-   - Header: `Riwayat Terakhir` + tautan `Lihat Semua >` menuju `/riwayat/`.
-   - Menampilkan 3 - 4 transaksi terbaru lengkap dengan kategori, tanggal singkat (`14 Des 2026`), dan nominal `+Rp` / `-Rp`.
-
----
-
-### Screen 2: Halaman Penuh `Sisa Uang Tiap Bulan` (`/bulanan/`)
-1. **Header Bar**: Tombol kembali `←` + judul `Sisa Uang Tiap Bulan` di kiri + **Gold Pill Year Selector (`2026 ▾`)** di kanan.
-2. **Featured Active Month Card (Paling Atas)**:
-   - Memakai permukaan **Dark Walnut + Gold Rim** (`padding: 18px`, `rounded-2xl`).
-   - Baris 1: Nama bulan (`Desember 2026`).
-   - Baris 2: Nominal besar `Rp 6.750.000` (`24px`, `#E7C37A`) + ikon chevron kanan `>`.
-   - Baris 3: Label `Sisa Uang Bulan Ini`.
-   - Baris 4: `Pemasukan Rp 12.500.000 · Pengeluaran Rp 5.750.000` (`11px`, `#DECBB3`).
-   - Baris 5: Progress bar emas di atas track gelap.
-3. **Historical Month Cards (Bulan-Bulan Sebelumnya)**:
-   - Memakai permukaan **Warm Ivory Terang (`#FFFDF9`)**, border `1px solid #E2D7C5`, shadow lembut `0 2px 10px rgba(31,25,21,0.04)`.
-   - Nama bulan (`November 2026`, `Oktober 2026`, `September 2026`), nominal besar `Rp 5.200.000` (`22px`, `#1F1915`), teks `Pemasukan Rp 11.200.000 · Pengeluaran Rp 6.000.000` (`#75685C`), dan progress bar emas di atas track `#EFE8DC`.
-4. **Drill-Down Interaksi**: Mengetuk kartu bulan mana pun membuka *Monthly Detail Sheet* berisi breakdown pengeluaran per kategori & transaksi bulan tersebut.
-
----
-
-### Screen 3: `Catat Transaksi` v1.1 (Full/Tall Sheet dengan Walnut Header)
-Terbuka saat menekan **Center FAB (`+`)**, menu **`Catat`**, atau saat mengedit transaksi yang sudah ada:
-1. **Top Header Dark Walnut**:
-   - Latar `--walnut-gradient` dengan garis bawah emas `1.5px solid #C9A25D`, tombol `←` tutup/kembali + judul `Catat Transaksi` (atau `Edit Transaksi`).
-2. **Segmented Mode Pill Bar**:
-   - Container kapsul `#EFE8DC` berbingkai `#D4B886`:
-   - Tab `Pengeluaran` | `Pemasukan` | `Transfer` | `Utang` (tab aktif memakai fill **Dark Walnut `#3B2516`** dengan teks `#FFFDF9`).
-3. **Kotak Input `Jumlah Uang` (`#FFFDF9`)**:
-   - Kartu putih bersih `rounded-2xl` dengan shadow halus, label kecil `Jumlah Uang`, input angka format otomatis `Rp 150.000` (`28px`, bold, warna `#5A391E`, `tabular-nums`).
-   - Di bawah kotak nominal terdapat deret **Chip Cepat** (`+20rb`, `+50rb`, `+100rb`, `+500rb`) agar input satu tangan tetap < 5 detik.
-4. **Grid Ikon Kategori Lingkaran Emas (`3 x 2`)**:
-   - 6 pilihan utama berbentuk medali lingkaran `52x52px` (`--medallion-idle`, dan `--medallion-active` saat dipilih) dengan label `12px` di bawahnya:
-     - **Pengeluaran**: `Makan` (`Utensils`), `Belanja` (`ShoppingCart`), `Transport` (`Bus`), `Tagihan` (`ReceiptText`), `Hiburan` (`Gamepad2`), `Tabungan` (`PiggyBank`).
-     - **Pemasukan**: `Gaji` (`Banknote`), `Bonus` (`Gift`), `Usaha` (`Store`), `Proyek` (`Briefcase`), `Bagi Hasil` (`TrendingUp`), `Lainnya` (`Wallet`).
-5. **Pemilih Sumber Dana (`Dompet / Kantong`), `Tanggal & Bulan`, dan `Catatan / Keterangan`**:
-   - Field input putih bersih `rounded-xl` berbingkai `#E2D7C5` dengan ikon kalender / pensil di sisi kanan.
-6. **Tombol CTA Utama**:
-   - Full-width `min-h-12 rounded-2xl` bergaya **Dark Walnut + Gold Rim** bertuliskan `Simpan Transaksi` (serta tombol `Hapus Transaksi` bila sedang dalam mode Edit).
-
----
-
-### Screen 4: Alur 3-Langkah `Dompet & Transfer` (Inspirasi SeaBank Top-Up E-Wallet)
-Memudahkan pemisahan uang nyata antara rekening, uang tunai, e-wallet harian, dan kantong tabungan:
-1. **Halaman `Dompet` (`/dompet/`) & `Tabungan` (`/kantong/`)**:
-   - `Dompet` menampilkan kartu sumber dana likuid harian (contoh: *Rekening SeaBank/Bank*, *Tunai*, *ShopeePay*, *GoPay*, *OVO*, *DANA*) lengkap dengan saldo masing-masing.
-   - `Tabungan` menampilkan pos tabungan terpisah dengan target progres (*Dana Darurat*, *Beli Laptop*, *Liburan*).
-2. **Alur `Transfer / Top Up` 3 Langkah Ringkas**:
-   - **Langkah 1 (Pilih Sumber)**: Pilih dompet/kantong asal (default: *Operasional / Rekening Utama*).
-   - **Langkah 2 (Grid Kartu Tujuan ala SeaBank)**: Grid kartu visual menampilkan *Dompet Terhubung* & *Kantong Tabungan* beserta saldo saat ini di tiap kartu sehingga pengguna tidak salah pilih tujuan.
-   - **Langkah 3 (Nominal & Konfirmasi)**: Masukkan nominal dengan chip cepat -> simpan mutasi atomik tanpa merusak perhitungan pemasukan/pengeluaran bulanan.
-
----
-
-### Screen 5: `Riwayat Transaksi` (`/riwayat/`), `Anggaran` (`/anggaran/`), `Tagihan` (`/tagihan/`), & `Laporan` (`/laporan/`)
-1. **Riwayat Transaksi (`/riwayat/`)**:
-   - Baris filter chip: `Semua` (aktif: `#8C6223`), `Pemasukan`, `Pengeluaran`, `Transfer`, ditambah **Filter Bulan (`Desember ▾`)**.
-   - 2 kartu ringkasan: `Total Pemasukan` (`#1E6B43`) dan `Total Pengeluaran` (`#9E3329`).
-   - Daftar transaksi terkelompok per tanggal (`Hari Ini`, `Kemarin`, `12 Des 2026`); **ketuk item untuk membuka mode Edit / Hapus**.
-2. **Anggaran Kategori (`/anggaran/`)**:
-   - Menetapkan batas pengeluaran bulanan per kategori (mis. `Makan: maks Rp 1.500.000/bulan`), lengkap dengan progress bar emas yang berubah menjadi merah terakota (`#9E3329`) ketika pemakaian melewati `85%`.
-3. **Tagihan & Utang/Piutang (`/tagihan/`)**:
-   - Daftar kewajiban tagihan rutin & catatan utang/piutang pribadi (contoh nama autentik: *Rangga Pratama*, *Cut Mutia*, *I Made Suardana*) dengan tombol **`Cicil / Bayar`**.
-4. **Laporan (`/laporan/`)**:
-   - Ringkasan komposisi pengeluaran per kategori bulan aktif, rasio tabungan (`Savings Rate %`), dan tautan cepat ke Riwayat penuh maupun Ekspor CSV.
-
----
-
-## 7. Iconography, Anti-Slop Gate & Semantic DOM Matrix (v1.1)
-
-### A. Disiplin Ikonografi & Larangan Warna Klise
-- Gunakan `lucide-react` dengan `strokeWidth={1.65}` (`18px - 22px`) dan `strokeWidth={1.75}` (`16px`).
-- **Dilarang keras** memakai warna `indigo-*`, `violet-*`, `purple-*`, `fuchsia-*`, efek neon blur (`blur-3xl`), `<Sparkles />`, `<Rocket />`, atau kotak ikon pelangi (*Rainbow Skittles*). Seluruh medali ikon wajib memakai keluarga warna hangat *Champagne Gold / Sand* (`#EFE8DC` & `#E4D2B2`), dengan aksen hijau `#E6F2EB` khusus indikator uang masuk dan terakota `#F8EAE8` khusus uang keluar.
-- **Zero Dead Controls**: Setiap tombol dan ke-8 menu di Quick Hub wajib memiliki halaman/sheet nyata yang bekerja 100% offline.
-
-### B. Standardized Semantic HTML5 & `data-testid` Matrix (v1.1)
-| Komponen / Halaman | Elemen HTML5 | `data-testid` Wajib |
-| :--- | :--- | :--- |
-| Kartu Saldo Utama Beranda | `<section>` | `hero-balance-card` (`privacy-toggle-btn`, `hero-total-balance`) |
-| Grid 8 Menu Cepat Beranda | `<section>` | `quick-hub-grid` (`hub-catat`, `hub-bulanan`, `hub-tabungan`, `hub-anggaran`, `hub-transfer`, `hub-tagihan`, `hub-laporan`, `hub-dompet`) |
-| Preview 2 Kartu Bulanan Beranda | `<section>` | `monthly-preview-row` |
-| Preview Riwayat Terakhir Beranda | `<section>` | `recent-transactions-section` |
-| Halaman Sisa Uang Tiap Bulan | `<main>` / `<section>` | `monthly-page-list` (`year-pill-select`, `monthly-card-YYYY-MM`) |
-| Modal / Layar Catat Transaksi v1.1 | `<section>` / `<form>` | `transaction-sheet` (`mode-tab-expense`, `mode-tab-income`, `mode-tab-transfer`, `mode-tab-debt`, `amount-input`, `category-medallion-*`, `submit-tx-btn`) |
-| Kartu Kantong & Kartu Dompet | `<article>` | `pocket-card`, `wallet-card` |
-| Kartu Anggaran Kategori | `<article>` | `budget-card` |
-| Kartu Tagihan & Utang/Piutang | `<article>` | `debt-card` (`settle-debt-btn`) |
-| Daftar Riwayat & Filter Bulan | `<section>` | `month-filter-select`, `transaction-item` |
-| Navigasi Bawah & Center FAB | `<nav>` / `<button>` | `bottom-nav` (`nav-beranda`, `nav-tabungan`, `center-fab-btn`, `nav-laporan`, `nav-akun`) |
+| Splash Screen | `<section>` | `splash-screen` |
+| Onboarding Carousel | `<section>` | `onboarding-view` (`onboarding-skip-btn`, `onboarding-next-btn`, `onboarding-register-btn`, `onboarding-login-btn`) |
+| Halaman Masuk (Login) | `<main>` / `<form>` | `login-view` (`login-email-input`, `login-password-input`, `login-submit-btn`, `login-restore-btn`, `goto-register-btn`) |
+| Layar Buka Kunci PIN 6 Digit | `<section>` | `pin-unlock-view` (`pin-key-0` s.d. `pin-key-9`, `pin-switch-password-btn`) |
+| Wizard Daftar 3 Langkah | `<form>` | `register-view` (`reg-step-indicator`, `reg-name-input`, `reg-email-input`, `reg-password-input`, `reg-pin-toggle`, `reg-initial-balance-input`, `reg-cycle-day-1`, `reg-cycle-day-25`, `reg-cycle-day-28`, `register-finish-btn`, `register-skip-setup-btn`) |
+| Kartu Profil & Kunci Sesi (`Akun`) | `<section>` / `<button>` | `profile-summary-card`, `lock-app-btn` |
+| Komponen Inti v1.1 (Tetap Berlaku) | Semantic HTML5 | `hero-balance-card`, `quick-hub-grid`, `monthly-preview-row`, `transaction-sheet`, `bottom-nav`, `center-fab-btn`, `export-json-btn` |
