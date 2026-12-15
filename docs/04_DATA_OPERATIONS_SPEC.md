@@ -1,99 +1,52 @@
-# 04 — Local Service & Backup Contract Specification: ARTHA (v1.1)
+# 04 — Local Service & Auth Contract Specification: ARTHA (v1.2)
 
-Dokumen ini mendefinisikan kontrak fungsi pada **Local Service Layer** (TypeScript) untuk mendukung seluruh fitur **v1.1**.
+Selain kontrak `finance.service.ts`, `debt.service.ts`, dan `budget.service.ts` dari v1.1, versi 1.2 menambahkan modul autentikasi lokal **`src/services/auth.service.ts`** serta peningkatan backup ke **`schemaVersion: 3`**.
 
 ---
 
-## 1. Finance Service (`src/services/finance.service.ts`)
+## 1. Auth & Crypto Service (`src/services/auth.service.ts`)
 
-### `recordTransaction(input)`
-Mencatat `INCOME`, `EXPENSE`, atau `TRANSFER` (antar `WALLET` maupun `SAVINGS`) secara atomik.
+### `hashSecret(plain: string)` & `verifySecret(plain: string, storedHash: string)`
+Menggunakan **Web Crypto API (`PBKDF2`, SHA-256, 100.000 iterasi, salt 16-byte)** dengan format tersimpan `"pbkdf2:<base64Salt>:<base64DerivedKey>"`.
 
-### `updateTransaction(transactionId, patch)` *(Baru di v1.1)*
-Mengedit transaksi yang sudah tercatat (`INCOME`, `EXPENSE`, `TRANSFER`):
+### `registerLocalAccount(input)`
+Mendaftarkan akun lokal dari **Wizard Daftar 3 Langkah** secara atomik:
 - **Input**:
   ```typescript
-  interface UpdateTransactionInput {
-    type: "INCOME" | "EXPENSE" | "TRANSFER";
-    amount: number; // integer > 0
-    category: string;
-    note?: string;
-    pocketId: string;
-    targetPocketId?: string | null;
-    occurredAt: string;
+  interface RegisterLocalInput {
+    fullName: string;
+    email: string;
+    phone?: string;
+    password: string; // min 8 karakter, mengandung huruf & angka
+    pin?: string | null; // opsional 6 digit angka
+    initialBalance?: number; // jika > 0, isi Rekening Utama & catat transaksi Saldo Awal
+    cycleStartDay: 1 | 25 | 28;
+    monthlyTargetRemaining?: number | null;
   }
   ```
-- **Alur Atomik**:
-  1. Validasi `amount > 0` dan aturan `TRANSFER`.
-  2. Ambil record lama dari `transactions`; balikkan mutasi saldonya pada `pockets`.
-  3. Terapkan mutasi saldo baru pada `pockets` (`pocketId` & `targetPocketId`).
-  4. Simpan record baru beserta `yearMonth` hasil pembaruan tanggal.
+- **Efek Atomik**:
+  1. Validasi nama, email, dan kekuatan sandi (`>= 8` karakter + huruf & angka).
+  2. Hash sandi (dan PIN jika diisi), generate `recoveryCode` 8 karakter.
+  3. Simpan `UserProfile` ke tabel `profiles` dan set `settings["sessionUnlocked"] = "true"`.
+  4. Jika `initialBalance > 0`, panggil `recordTransaction` (`INCOME`, kategori `"Saldo Awal"`, `pocket-operasional`).
 
-### `createPocket(input)`
-Mendukung parameter `kind: "WALLET" | "SAVINGS"` (default `"SAVINGS"` jika tidak diisi).
+### `loginWithPassword(email, password)` & `loginWithPin(pin)`
+Memverifikasi kredensial terhadap `profiles` di IndexedDB dan mengubah `settings["sessionUnlocked"] = "true"`.
 
-### `getMonthlySummaries(year, database?, referenceNow?)`
-Menghasilkan daftar kartu bulanan untuk Beranda (2 terbaru) dan `/bulanan/` (seluruh bulan di tahun terpilih).
+### `loginWithGoogleProfile(googleUser)`
+Dipanggil setelah Google Identity Services (GIS) mengembalikan profil terverifikasi (`email`, `fullName`):
+- Jika `profiles` masih kosong -> otomatis membuat profil `authProvider: "GOOGLE"` dan membuka sesi.
+- Jika `profiles` sudah ada dengan email sama -> langsung membuka sesi (`sessionUnlocked = "true"`).
 
----
+### `resetPasswordWithRecovery(input)`
+Memungkinkan pengguna mereset kata sandi secara offline dengan memasukkan `recoveryCode` atau `pin` yang valid.
 
-## 2. Budget & Report Service (`src/services/budget.service.ts`) *(Baru di v1.1)*
-
-### `upsertBudget(input)`
-Menyimpan atau memperbarui batas anggaran bulanan untuk kategori tertentu:
-```typescript
-interface UpsertBudgetInput {
-  category: string;
-  yearMonth: string; // "YYYY-MM"
-  limitAmount: number; // integer > 0
-}
-```
-
-### `getBudgetStatuses(yearMonth)`
-Menghitung realisasi pengeluaran per kategori pada bulan `yearMonth` terhadap target `limitAmount`:
-- **Output**:
-  ```typescript
-  interface BudgetStatus {
-    budget: Budget;
-    spent: number;
-    remaining: number;
-    usagePercent: number;
-    isWarning: boolean; // true jika usagePercent >= 85
-    isExceeded: boolean; // true jika spent > limitAmount
-  }
-  ```
-
-### `getCategoryReport(yearMonth)`
-Menghasilkan komposisi pengeluaran per kategori, total pemasukan, total pengeluaran, serta `savingsRatePercent` (`Math.round(((income - expense) / income) * 100)`) untuk halaman `/laporan/`.
+### `lockSession()` & `updateProfile(patch)`
+- `lockSession()`: Mengubah `settings["sessionUnlocked"] = "false"` dan mengarahkan pengguna kembali ke layar PIN / Login.
+- `updateProfile()`: Mengubah `fullName`, `cycleStartDay`, atau `monthlyTargetRemaining`.
 
 ---
 
-## 3. Debt Service (`src/services/debt.service.ts`)
-Tetap menggunakan `createDebt(input)` dan `settleDebt(input)` secara atomik untuk halaman `/tagihan/` dan tab Utang di `Catat Transaksi v1.1`.
-
----
-
-## 4. Backup & Restore Contract v2 (`src/services/backup.service.ts`)
-
-### Format Export (`schemaVersion: 2`)
-```json
-{
-  "schemaVersion": 2,
-  "appName": "ARTHA",
-  "exportedAt": "2026-12-15T09:15:00.000Z",
-  "data": {
-    "pockets": [],
-    "transactions": [],
-    "debts": [],
-    "budgets": [],
-    "settings": []
-  }
-}
-```
-
-### Aturan Backward-Compatibility `restoreFromBackup(rawPayload)`
-1. Menerima baik `schemaVersion === 1` maupun `schemaVersion === 2` milik `appName === "ARTHA"`.
-2. Jika file berasal dari `schemaVersion === 1`:
-   - Otomatis menormalkan setiap item `pockets` dengan `kind: pocket.isDefault ? "WALLET" : "SAVINGS"`.
-   - Mengisi `budgets: []` secara otomatis.
-3. Seluruh tabel (`pockets`, `transactions`, `debts`, `budgets`, `settings`) di-clear dan di-bulkAdd di dalam satu `db.transaction("rw", ...)`.
+## 2. Backup & Restore Contract v3 (`src/services/backup.service.ts`)
+- `exportBackupPayload()`: Menghasilkan JSON dengan `schemaVersion: 3` yang mencakup `pockets`, `transactions`, `debts`, `budgets`, `profiles`, dan `settings`.
+- `restoreFromBackup(rawPayload)`: Mendukung penuh restore dari **`schemaVersion: 1`, `2`, maupun `3`**, dan otomatis membuka sesi jika file v3 menyertakan profil tervalidasi.

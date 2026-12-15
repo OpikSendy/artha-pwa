@@ -72,3 +72,28 @@ Dokumen ini menjadi panduan eksekusi bertahap (*milestone-by-milestone*) untuk m
 - [x] Perbarui `/riwayat/` dengan **Filter Bulan (`Semua Bulan` / `Desember 2026`)** dan tap item untuk Edit/Hapus.
 - [x] Bangun `<ArthaSelect />` custom dropdown dan perbesar padding/gap bar chip horizontal.
 - [x] Verifikasi `bun test`, `bun run build`, serta uji end-to-end Playwright seluruh layar v1.1 pada viewport iPhone X (`375x812`).
+
+---
+
+## Milestone 7 (v1.2 Upgrade): Logo Resmi, Splash, Onboarding & Local Auth + Google GIS
+
+### 7A — Optimasi Logo, Dexie v3 & Auth Service + Unit Test
+- [ ] Proses `public/icons/artha-logo.jpeg` menjadi `artha-emblem.png` (`< 40 KB`) dan perbarui `apple-touch-icon.png`, `icon-192.png`, `icon-512.png` full-bleed tanpa pinggiran putih.
+- [ ] Upgrade `src/db/dexie.ts` ke `version(3)` dengan tabel `profiles` (`cycleStartDay`, `monthlyTargetRemaining`, `passwordHash`, `pinHash`, `recoveryCode`, `authProvider`).
+- [ ] Implementasi `src/services/auth.service.ts` (PBKDF2 Web Crypto, `registerLocalAccount`, `loginWithPassword`, `loginWithPin`, `loginWithGoogleProfile`, `resetPasswordWithRecovery`, `lockSession`) serta perbarui `backup.service.ts` ke `schemaVersion: 3` (kompatibel v1/v2/v3).
+- [ ] Tambah unit test `bun test` untuk hashing PBKDF2, pendaftaran + saldo awal, login sandi/PIN, reset sandi, dan restore v3.
+
+### 7B — Splash Screen & 3-Slide Interactive Onboarding
+- [ ] Bangun `SplashScreen.tsx` (Walnut penuh + bingkai emas + emblem resmi + shimmer bar emas).
+- [ ] Bangun `OnboardingView.tsx` (3 slide interaktif dengan tombol `Lewati`, indikator 3 titik emas, `Lanjut`, `Daftar Sekarang`, dan `Masuk`).
+- [ ] Integrasikan Auth Gate di `AppShell.tsx` (menyembunyikan Bottom Dock & Center FAB saat di Splash/Onboarding/Login/Daftar).
+
+### 7C — Halaman Masuk (`Selamat Datang`), PIN 6 Digit, Google GIS & Wizard Daftar 3 Langkah
+- [ ] Bangun `LoginView.tsx` (Email/Kata Sandi, `Lupa Kata Sandi?`, **Masuk dengan Google** via `NEXT_PUBLIC_GOOGLE_CLIENT_ID` saat online, dan **Pulihkan dari Cadangan (.json)** saat offline).
+- [ ] Bangun `PinUnlockView.tsx` (keypad numerik 6 digit taktil untuk akses cepat offline).
+- [ ] Bangun `RegisterWizardView.tsx` (Langkah 1: Data Diri, Langkah 2: Kekuatan Sandi + Toggle PIN 6 Digit, Langkah 3: Saldo Awal Bulan Ini, Siklus Tgl `1`/`25`/`28`, & Target Sisa Bulanan).
+
+### 7D — Integrasi Profil di Beranda/Akun & Verifikasi End-to-End v1.2
+- [ ] Tampilkan sapaan nama pengguna di Beranda & Kartu Profil + Edit Siklus/Target + tombol `Kunci Aplikasi` di tab `Akun` (`/pengaturan/`).
+- [ ] Verifikasi `bun test`, `bun run build`, dan uji Playwright lengkap alur v1.2 (Onboarding -> Daftar 3 Langkah -> Beranda -> Kunci Aplikasi -> PIN Unlock) di viewport iPhone X (`375x812`).
+- [ ] Commit & push ke GitHub (`OpikSendy/artha-pwa`) siap deploy Vercel.

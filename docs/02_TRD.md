@@ -1,95 +1,49 @@
-# 02 — Technical Requirement Document (TRD): ARTHA (v1.1)
+# 02 — Technical Requirement Document (TRD): ARTHA (v1.2)
 
-## 1. Tech Stack (Tetap Ringan & 100% Offline)
-- **Framework**: **Next.js 16** (`output: "export"`, `trailingSlash: true`, App Router, React 19)
-- **Runtime & Package Manager**: **Bun**
-- **Language**: **TypeScript** (strict)
-- **Styling**: **Tailwind CSS v4** + `lucide-react` + local fonts (`@fontsource/plus-jakarta-sans`, `@fontsource/cormorant-garamond`)
-- **Local Database**: **IndexedDB** via **Dexie.js v4** (skema `version(2)` dengan migrasi otomatis dari `version(1)`)
-- **Offline Engine**: Auto-generated Service Worker (`scripts/generate-sw.ts` -> `out/sw.js`)
+## 1. Tech Stack & Security Architecture (v1.2)
+Mempertahankan fondasi **Next.js 16** (`output: "export"`, `trailingSlash: true`), **Bun**, **TypeScript**, **Tailwind CSS v4**, **TanStack React Query v5**, **Dexie.js v4**, dan **Service Worker**, dengan tambahan modul keamanan & autentikasi berikut:
+
+1. **Local Cryptography (`Web Crypto API`)**:
+   - Hashing Kata Sandi & PIN 6 Digit menggunakan `crypto.subtle` (`PBKDF2` dengan random salt 16-byte per akun, `100.000` iterasi `SHA-256`) sehingga aman di perangkat tanpa library eksternal tambahan.
+2. **Google Sign-In Client-Only (Google Identity Services / GIS)**:
+   - Karena aplikasi berjalan sebagai static PWA (`output: "export"`), integrasi **Masuk dengan Google** menggunakan Google Identity Services (`https://accounts.google.com/gsi/client`) dengan **`NEXT_PUBLIC_GOOGLE_CLIENT_ID`** saja.
+   - **Penting**: *Client Secret* dari Google Cloud Console **tidak digunakan dan tidak boleh ditaruh di kode client** (agar kredensial rahasia tidak bocor ke bundle publik).
+   - Saat online: GIS OAuth2 token client mengambil profil terverifikasi (`email`, `name`), menyimpannya ke tabel `profiles` IndexedDB (`authProvider: "GOOGLE"`), dan membuka sesi.
+   - Saat offline: tombol Google Sign-In mendeteksi `!navigator.onLine` dan mengarahkan pengguna secara ramah untuk memakai PIN 6 Digit, Kata Sandi lokal, atau Restore `.json`.
+3. **Optimasi Aset Logo**:
+   - Memproses `public/icons/artha-logo.jpeg` (`2.17 MB`) menggunakan Python Pillow menjadi `public/icons/artha-emblem.webp` (`256x256`, `< 40 KB`) serta menimpa `apple-touch-icon.png` (`180x180`), `icon-192.png`, dan `icon-512.png` dengan crop penuh tanpa margin putih.
 
 ---
 
-## 2. System Architecture (v1.1)
+## 2. Boot & Auth Gate Architecture
 
 ```mermaid
 flowchart TB
-    User["Pengguna (iPhone X - iOS 16 Standalone PWA)"]
-    Nav["5-Slot Bottom Dock + 8-Menu Quick Hub"]
-    UI["Next.js 16 Static Routes + Catat Transaksi v1.1"]
-    SW["Service Worker (Precache 100% Routes & Fonts)"]
-    Services["Finance, Debt, Budget, Report & Backup Services"]
-    DB[("IndexedDB Dexie v2: pockets, transactions, debts, budgets, settings")]
-    Files["iOS Files App (.json v1/v2 & .csv)"]
+    Start["AppShell Mount"] --> Init["ensureInitialSeed() + Cek Profile & Session"]
+    Init --> Splash["Splash Screen Walnut (~600ms)"]
+    Splash -->|"Belum ada Profile"| Onboarding["OnboardingView (3 Slide)"]
+    Splash -->|"Ada Profile & Locked"| PinOrLogin{"PIN 6 Digit Aktif?"}
+    Splash -->|"Ada Profile & Unlocked"| AppMain["SPA Main Views + Bottom Dock + FAB"]
 
-    User --> Nav --> UI
-    UI <--> SW
-    UI <--> Services
-    Services <--> DB
-    Services <--> Files
+    Onboarding -->|"Daftar"| Register["RegisterWizardView (3 Langkah)"]
+    Onboarding -->|"Masuk"| Login["LoginView (Email/Sandi, Google GIS, Restore JSON)"]
+
+    PinOrLogin -->|"Ya"| PinView["PinUnlockView"]
+    PinOrLogin -->|"Tidak"| Login
+
+    Register -->|"Selesai"| AppMain
+    PinView -->|"Valid"| AppMain
+    Login -->|"Valid"| AppMain
 ```
 
 ---
 
-## 3. Strategi Migrasi Data v1 -> v2 (Zero Data Loss)
-Pengguna yang sudah memiliki data pada Dexie `version(1)` tidak boleh kehilangan data saat aplikasi diperbarui ke v1.1:
-- Pada `ArthaLocalDB`, `this.version(2).stores(...)` menambahkan index `kind` pada tabel `pockets` dan tabel baru `budgets`.
-- Fungsi `.upgrade(tx => ...)` otomatis mengisi `kind: "SAVINGS"` atau `"WALLET"` pada data `pockets` lama (`pocket-operasional` -> `"WALLET"`, lainnya -> `"SAVINGS"`), serta menambahkan dompet default opsional hanya saat database baru pertama kali dibuat.
+## 3. Strategi Migrasi Database Dexie v2 -> v3
+- Menambahkan tabel `profiles` pada `this.version(3).stores(...)` di `src/db/dexie.ts` tanpa mengganggu data `pockets`, `transactions`, `debts`, `budgets`, dan `settings` milik pengguna v1.1.
+- Backup JSON ditingkatkan ke `schemaVersion: 3` (tetap menerima restore dari `schemaVersion: 1` dan `schemaVersion: 2`).
 
 ---
 
-## 4. Navigasi & Routing Statis (v1.1)
-Untuk menjamin 0 error 404 pada static export & Service Worker offline, seluruh perpindahan halaman antar route memakai anchor `<a href="/route/">` (dengan `trailingSlash: true`):
-
-| Route | Nama Halaman | Fungsi Utama |
-| :--- | :--- | :--- |
-| `/` | **Beranda** | Hero Saldo, 8-Menu Quick Hub, Preview 2 Kartu Bulanan, Riwayat Terakhir |
-| `/bulanan/` | **Sisa Uang Tiap Bulan** | Dropdown tahun `2026 ▾`, Featured Walnut (Bulan Aktif), Kartu Terang (Bulan Lalu) |
-| `/kantong/` | **Tabungan & Kantong** | Switcher `Tabungan` / `Dompet`, target progres, buat/edit kantong |
-| `/dompet/` | **Dompet & E-Wallet** | Saldo Rekening, Tunai, ShopeePay, GoPay, OVO, DANA + Top Up |
-| `/anggaran/` | **Anggaran** | Batas pengeluaran bulanan per kategori & alert > 85% |
-| `/tagihan/` | **Tagihan & Utang** | Utang, Piutang, dan cicilan/pelunasan |
-| `/laporan/` | **Laporan** | Komposisi pengeluaran per kategori, Savings Rate %, akses ke Riwayat |
-| `/riwayat/` | **Riwayat Transaksi** | Filter tipe & bulan (`Desember ▾`), Edit & Hapus transaksi |
-| `/pengaturan/` | **Akun & Data** | Cadangan `.json` (v1/v2), Ekspor `.csv`, panduan Add to Home Screen |
-
----
-
-## 5. Folder Structure Specification (v1.1)
-
-```text
-artha-pwa/
-├── DESIGN.md
-├── docs/
-├── public/
-├── scripts/generate-sw.ts
-└── src/
-    ├── app/
-    │   ├── layout.tsx
-    │   ├── page.tsx                  # Beranda v1.1
-    │   ├── bulanan/page.tsx          # Halaman penuh Sisa Uang Tiap Bulan
-    │   ├── kantong/page.tsx          # Kantong Tabungan
-    │   ├── dompet/page.tsx           # Dompet & E-Wallet
-    │   ├── anggaran/page.tsx         # Anggaran per Kategori
-    │   ├── tagihan/page.tsx          # Tagihan & Utang/Piutang
-    │   ├── laporan/page.tsx          # Ringkasan Laporan & Rasio
-    │   ├── riwayat/page.tsx          # Riwayat Transaksi + Filter Bulan + Edit
-    │   └── pengaturan/page.tsx       # Akun, Backup & Restore
-    ├── components/
-    │   ├── ui/                       # BottomSheet
-    │   ├── navigation/               # AppShell (5-slot Dock + Center FAB)
-    │   ├── dashboard/                # QuickHubGrid, MonthlyPreviewRow, MonthlyDetailSheet
-    │   ├── transactions/             # TransactionFormSheet v1.1 (Medali Emas 3x2 + Edit), TransferFlowSheet, DebtFormSheet
-    │   └── pockets/                  # PocketCard, WalletTopUpCard
-    ├── db/
-    │   ├── dexie.ts                  # Dexie v2 schema & upgrade hook
-    │   └── seed.ts                   # Default pockets & wallets seed
-    ├── services/
-    │   ├── finance.service.ts        # CRUD, updateTransaction, Transfer, MonthlySummary
-    │   ├── debt.service.ts           # Utang/Piutang & Cicilan
-    │   ├── budget.service.ts         # Anggaran kategori & status pemakaian
-    │   └── backup.service.ts         # Export/Restore JSON (v1 & v2) & CSV
-    └── utils/
-        ├── currency.ts
-        └── date.ts
-```
+## 4. Environment Variables (Vercel / `.env.local`)
+- `NEXT_PUBLIC_GOOGLE_CLIENT_ID`: Diisi Google OAuth 2.0 Client ID (pastikan origin produksi Vercel dan `http://localhost:3000` sudah terdaftar di *Authorized JavaScript origins* pada Google Auth Platform).
+- **Larangan**: Jangan pernah menaruh `GOOGLE_CLIENT_SECRET` di file `.env` yang berawalan `NEXT_PUBLIC_` ataupun di repository Git.

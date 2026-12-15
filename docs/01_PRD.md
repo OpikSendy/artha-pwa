@@ -1,42 +1,38 @@
-# 01 — Product Requirement Document (PRD): ARTHA (v1.1)
+# 01 — Product Requirement Document (PRD): ARTHA (v1.2)
 
 ## 1. Project Overview & Objectives
-**ARTHA v1.1** adalah penyempurnaan dari aplikasi manajemen keuangan pribadi **100% offline** berbasis **Progressive Web App (PWA)** untuk **iPhone X (iOS 16.x.x)** tanpa Developer Mode, Mac, maupun akun Apple Developer.
+**ARTHA v1.2** melengkapi fondasi keuangan pribadi v1.1 (*Private Wealth Walnut & Warm Ivory*, *8-Menu Quick Hub*, *SPA No-Reload*, *Anggaran*, *Tagihan*, *Laporan*, dan *Backup JSON/CSV*) dengan **Identitas Logo Resmi** serta **Gerbang Pengalaman Awal (*Splash, Onboarding, Login, PIN 6-Digit, & Daftar 3 Langkah*)** yang tetap berjalan **100% offline** di iPhone X (iOS 16.x.x).
 
-### Evolusi Masalah & Solusi di v1.1
-1. **Pemisahan Sumber Dana (`Dompet`) vs Pos Tabungan (`Tabungan`)**: Pengguna tidak hanya memisahkan target tabungan (*Dana Darurat*, *Beli Laptop*), tetapi juga memantau saldo nyata di tiap dompet/e-wallet harian (*Rekening Utama*, *Tunai*, *ShopeePay*, *GoPay*, *OVO*, *DANA*) dengan alur *Transfer / Top Up* 3 langkah bergaya SeaBank.
-2. **Hierarki Visual Lebih Ringan**: Hanya **Hero Saldo Utama** dan **Bulan Aktif** yang memakai kartu *Dark Walnut*, sementara bulan historis memakai kartu *Warm Ivory* terang agar cepat dipindai.
-3. **Akses Instan via Quick Hub `2 x 4`**: Beranda dilengkapi 8 menu cepat yang semuanya bekerja offline (`Catat`, `Bulanan`, `Tabungan`, `Anggaran`, `Transfer`, `Tagihan`, `Laporan`, `Dompet`) serta daftar `Riwayat Terakhir`.
-4. **Kontrol Anggaran & Edit Transaksi**: Menambah batas anggaran bulanan per kategori serta kemampuan **mengedit** transaksi yang sudah dicatat.
-
----
-
-## 2. User Stories (v1.1)
-- **US-01 (Quick Hub & Center FAB)**: Sebagai pengguna, saya ingin mengetuk **Center FAB (`+`)** atau menu **`Catat`** untuk langsung masuk ke layar *Catat Transaksi v1.1* dengan medali kategori 3x2, nominal cepat, dan mode switcher (`Pengeluaran`, `Pemasukan`, `Transfer`, `Utang`).
-- **US-02 (Monthly Hierarchy)**: Sebagai pengguna, saya ingin melihat preview 2 bulan terakhir di Beranda dan membuka halaman penuh **`Sisa Uang Tiap Bulan`** (`/bulanan/`) dengan filter tahun `2026 ▾`.
-- **US-03 (Wallet & Savings Separation)**: Sebagai pengguna, saya ingin memisahkan daftar **Dompet / E-Wallet** (sumber dana) dan **Kantong Tabungan** (target), serta melakukan **Transfer / Top Up** 3 langkah antar keduanya tanpa mengotori statistik pemasukan/pengeluaran bulanan.
-- **US-04 (Edit & Filter Riwayat)**: Sebagai pengguna, saya ingin menyaring riwayat berdasarkan tipe maupun **bulan** (`Desember ▾`), serta mengetuk transaksi untuk mengedit nominal, kategori, atau catatan.
-- **US-05 (Anggaran & Laporan)**: Sebagai pengguna, saya ingin menetapkan batas anggaran per kategori (mis. `Makan` Rp 1.500.000/bulan) dan melihat ringkasan rasio tabungan (*Savings Rate %*) di halaman Laporan.
-- **US-06 (Offline Backup & Restore)**: Sebagai pengguna, saya ingin menyimpan cadangan `.json` (kompatibel v1 & v2) ke aplikasi *Files* iPhone serta mengunduh laporan `.csv`.
+### Masalah yang Diselesaikan di v1.2
+1. **Pengalaman Pengguna Pertama (*First-Time Experience*)**: Pengguna baru langsung dipandu memahami 3 fitur inti ARTHA melalui *Onboarding* 3 slide sebelum mengatur akun dan saldo awal.
+2. **Privasi & Keamanan Akses**: Aplikasi dapat dikunci menggunakan **Kata Sandi** maupun **PIN 6 Digit** yang di-hash secara lokal di perangkat, serta mendukung **Masuk dengan Google** saat perangkat terhubung internet.
+3. **Personalisasi Siklus Gajian**: Pengguna dapat langsung mengisi **Saldo Awal Bulan Ini**, memilih **Tanggal Mulai Bulanan** (`Tgl 1`, `Tgl 25`, `Tgl 28`), dan menetapkan **Target Sisa Bulanan** saat mendaftar.
 
 ---
 
-## 3. Core Features & Prioritization (v1.1)
+## 2. User Stories (v1.2)
+- **US-01 (Splash & Onboarding)**: Sebagai pengguna baru, saya ingin disambut oleh *Splash Screen* berlogo resmi ARTHA lalu melihat 3 slide *Onboarding* ringkas (dengan tombol `Lewati`), agar langsung paham manfaat aplikasi.
+- **US-02 (Daftar 3 Langkah)**: Sebagai pengguna baru, saya ingin mendaftar lewat wizard 3 langkah (Data Diri -> Kata Sandi & PIN 6 Digit -> Saldo Awal & Siklus Gajian) agar dompet dan target bulanan langsung siap pakai.
+- **US-03 (Login Lokal & Google Sign-In)**: Sebagai pengguna, saya ingin masuk menggunakan Email & Kata Sandi lokal, **PIN 6 Digit** (saat offline/cepat), **Masuk dengan Google** (saat online), atau langsung **Pulihkan dari File Cadangan (`.json`)**.
+- **US-04 (Kunci Sesi & Profil di Tab Akun)**: Sebagai pengguna, saya ingin melihat profil saya, mengubah siklus gajian/target sisa bulanan, dan mengunci aplikasi kapan saja dari tab `Akun`.
 
-### P0 — Fondasi & Upgrade Utama v1.1
+---
+
+## 3. Core Features & Prioritization (v1.2)
+
+### P0 — Gerbang Masuk & Keamanan Lokal v1.2
 | Fitur | Deskripsi | Acceptance Criteria |
 | :--- | :--- | :--- |
-| **Beranda v1.1** | Hero Walnut + Privacy Toggle, **8-Menu Quick Hub (`2x4`)**, Preview **2 Kartu Bulanan**, dan **Riwayat Terakhir**. | Seluruh 8 tombol Quick Hub mengarah ke halaman/sheet nyata; zero tombol mati. |
-| **Halaman Bulanan (`/bulanan/`)** | Kartu Bulan Aktif memakai Dark Walnut, bulan historis memakai Warm Ivory terang `#FFFDF9`, dropdown tahun `2026 ▾`, tap untuk *Detail Bulan*. | Saldo sisa, pemasukan, pengeluaran, dan progress bar emas akurat per bulan. |
-| **Catat & Edit Transaksi v1.1** | Walnut Header, Segmented Switcher (`Pengeluaran`, `Pemasukan`, `Transfer`, `Utang`), kotak `Jumlah Uang` + chip cepat, dan Grid 3x2 medali kategori. | Tap item di Riwayat membuka form dalam mode Edit; simpan mengubah saldo kantong/dompet secara atomik. |
-| **Dompet & Tabungan (`/dompet/`, `/kantong/`)** | Pemisahan `WALLET` (Rekening, Tunai, E-Wallet) dan `SAVINGS` (Kantong Target) + alur **Transfer / Top Up 3 Langkah**. | Saldo total mencakup seluruh dompet & tabungan; mutasi transfer tidak terhitung sebagai income/expense bulanan. |
-| **Riwayat Transaksi (`/riwayat/`)** | Filter tipe + filter bulan (`Desember ▾`), stat masuk/keluar, pengelompokan tanggal, dan Edit/Hapus. | Filter bulan & tipe dapat dikombinasikan dan langsung memperbarui total stat. |
-| **Anggaran, Tagihan & Laporan** | Halaman `/anggaran/` (batas kategori), `/tagihan/` (utang, piutang, tagihan rutin), dan `/laporan/` (komposisi kategori & Savings Rate). | Anggaran menampilkan peringatan visual jika pemakaian > 85%; tagihan dapat dicicil/dilunasi. |
-| **Backup v2 (Backward-Compatible v1)** | Export/Restore `.json` mendukung `schemaVersion: 2` sekaligus tetap bisa merestore file backup `schemaVersion: 1`. | Restore file v1 maupun v2 berjalan atomik tanpa kehilangan data. |
+| **Optimasi Logo Resmi** | Mengolah `public/icons/artha-logo.jpeg` menjadi emblem UI ringan (`< 40 KB`) serta ikon Home Screen iOS penuh (`180x180`, `192x192`, `512x512`) tanpa pinggiran putih. | Emblem tampil tajam di Splash & Login; ikon ter-precache oleh Service Worker. |
+| **Splash Screen** | Latar Dark Walnut penuh dengan bingkai emas, logo resmi, dan bar shimmer emas (`~600ms`) saat membaca status sesi lokal. | Tidak menahan pengguna secara artifisial; langsung mengarahkan ke Onboarding / Lock / Beranda. |
+| **Onboarding 3 Slide** | Hanya tampil jika belum ada profil lokal: *Pantau Sisa Uang Tiap Bulan*, *Catat Transaksi Lebih Cepat*, *Atur Target Tabunganmu*, dengan tombol `Lewati`, `Lanjut`, `Daftar Sekarang`, dan `Masuk`. | Bottom Nav & Center FAB tersembunyi selama Onboarding. |
+| **Wizard Daftar 3 Langkah** | Langkah 1 (Data Diri + persetujuan lokal), Langkah 2 (Kata Sandi + checklist kekuatan + toggle PIN 6 Digit), Langkah 3 (Saldo Awal, Tanggal Mulai `1`/`25`/`28`, Target Sisa Bulanan). | Jika Saldo Awal > 0, otomatis mengisi `Rekening Utama` dan mencatat transaksi awal. |
+| **Login, PIN 6 Digit & Google** | Masuk via Email + Sandi (hash lokal), PIN 6 Digit cepat, **Masuk dengan Google** (GIS Client ID saat online), atau **Pulihkan `.json`**. | Saat offline, Google Sign-In memberi pesan informatif tanpa crash; PIN & Sandi tetap berjalan 100% offline. |
+| **Profil & Kunci Sesi (`Akun`)** | Kartu profil pengguna, edit target/siklus, ubah sandi/PIN, dan tombol `Kunci Aplikasi`. | Mengetuk `Kunci Aplikasi` langsung mengembalikan pengguna ke layar PIN / Login. |
 
 ---
 
-## 4. Non-Functional Requirements
-- **Performa**: Cold start offline < 1.5 detik di iPhone X; seluruh interaksi sheet dan kalkulasi < 16ms.
-- **Offline Reliability**: 100% seluruh halaman (`/`, `/bulanan/`, `/kantong/`, `/dompet/`, `/anggaran/`, `/tagihan/`, `/laporan/`, `/riwayat/`, `/pengaturan/`) ter-precache oleh Service Worker.
-- **Estetika & Kontras**: Mematuhi penuh `DESIGN.md` v1.1 (WCAG AA >= 4.5:1, `tabular-nums`, anti-purple gate, zero em dash).
+## 4. Non-Functional Requirements (Keamanan & Offline)
+- **Zero Plaintext Secrets**: Kata Sandi dan PIN 6 Digit wajib di-hash dengan **Web Crypto API (`PBKDF2` / `SHA-256` + salt)** sebelum disimpan ke IndexedDB.
+- **Keamanan OAuth Client**: Frontend PWA hanya menggunakan **Google OAuth Client ID (`NEXT_PUBLIC_GOOGLE_CLIENT_ID`)** melalui Google Identity Services (GIS). **Client Secret tidak boleh pernah disimpan di kode frontend maupun di-commit ke Git**.
+- **Offline First**: Seluruh aset Splash, Onboarding, dan Login ter-precache di `out/sw.js`.
