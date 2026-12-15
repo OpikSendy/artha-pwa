@@ -17,6 +17,7 @@ import {
   resetPasswordWithRecovery,
   verifySecret,
 } from "../auth.service";
+import { getMonthlySummaries } from "../finance.service";
 import { exportBackupPayload, restoreFromBackup } from "../backup.service";
 
 let testDb: ArthaLocalDB;
@@ -56,6 +57,13 @@ describe("ARTHA Local Auth & Crypto Service (v1.2)", () => {
 
     const mainWallet = await testDb.pockets.get("pocket-operasional");
     expect(mainWallet?.balance).toBe(5_000_000);
+
+    // OPENING_BALANCE should NOT inflate monthly INCOME
+    const summaries = await getMonthlySummaries(
+      new Date().getFullYear(),
+      testDb
+    );
+    expect(summaries).toHaveLength(0);
 
     let auth = await getAuthState(testDb);
     expect(auth.sessionUnlocked).toBe(true);

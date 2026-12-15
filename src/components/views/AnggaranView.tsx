@@ -16,7 +16,7 @@ const BUDGET_CATEGORIES = [
   "Transport",
   "Tagihan",
   "Hiburan",
-  "Tabungan",
+  "Kesehatan",
 ];
 
 function buildRecentMonthOptions(count = 6) {

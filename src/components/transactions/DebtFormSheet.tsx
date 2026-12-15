@@ -1,10 +1,11 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { useQuery } from "@tanstack/react-query";
 import { ArrowLeft } from "lucide-react";
-import type { DebtKind } from "@/db/dexie";
+import { db, type DebtKind } from "@/db/dexie";
 import { createDebt } from "@/services/debt.service";
-import { invalidateArthaQueries } from "@/lib/query";
+import { arthaKeys, invalidateArthaQueries } from "@/lib/query";
 import { formatRupiah, parseRupiahInput } from "@/utils/currency";
 import type { SheetMode } from "@/components/transactions/TransactionFormSheet";
 
@@ -22,7 +23,14 @@ interface DebtFormSheetProps {
 }
 
 export function DebtFormSheet({ open, onClose, onSwitchMode }: DebtFormSheetProps) {
+  const { data: pockets = [] } = useQuery({
+    queryKey: arthaKeys.pockets,
+    queryFn: () => db.pockets.orderBy("sortOrder").toArray(),
+  });
+
   const [kind, setKind] = useState<DebtKind>("PAYABLE");
+  const [isCashLoan, setIsCashLoan] = useState(false);
+  const [pocketId, setPocketId] = useState("");
   const [personName, setPersonName] = useState("");
   const [amount, setAmount] = useState(0);
   const [dueDate, setDueDate] = useState("");
@@ -34,6 +42,7 @@ export function DebtFormSheet({ open, onClose, onSwitchMode }: DebtFormSheetProp
     if (!open) return;
     document.body.style.overflow = "hidden";
     setKind("PAYABLE");
+    setIsCashLoan(false);
     setPersonName("");
     setAmount(0);
     setDueDate("");
@@ -44,7 +53,15 @@ export function DebtFormSheet({ open, onClose, onSwitchMode }: DebtFormSheetProp
     };
   }, [open]);
 
+  useEffect(() => {
+    if (pockets.length > 0 && (!pocketId || !pockets.some((p) => p.id === pocketId))) {
+      setPocketId(pockets[0].id);
+    }
+  }, [pockets, pocketId]);
+
   if (!open) return null;
+
+  const needsWallet = kind === "RECEIVABLE" || isCashLoan;
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -65,6 +82,8 @@ export function DebtFormSheet({ open, onClose, onSwitchMode }: DebtFormSheetProp
         kind,
         personName,
         totalAmount: amount,
+        pocketId: needsWallet ? pocketId : null,
+        isCashLoan: kind === "PAYABLE" ? isCashLoan : false,
         dueDate: dueDate || null,
         note,
       });
@@ -105,6 +124,7 @@ export function DebtFormSheet({ open, onClose, onSwitchMode }: DebtFormSheetProp
         </header>
 
         <form
+          noValidate
           data-testid="debt-form"
           onSubmit={handleSubmit}
           className="safe-bottom flex-1 space-y-4 overflow-y-auto px-4 pt-4 pb-6"
@@ -157,6 +177,46 @@ export function DebtFormSheet({ open, onClose, onSwitchMode }: DebtFormSheetProp
               Piutang (Orang Pinjam)
             </button>
           </div>
+
+          {kind === "PAYABLE" ? (
+            <label className="flex min-h-11 cursor-pointer items-center gap-3 rounded-2xl border border-[#E2D7C5] bg-[#FFFDF9] px-3.5 py-2.5">
+              <input
+                type="checkbox"
+                checked={isCashLoan}
+                onChange={(e) => setIsCashLoan(e.target.checked)}
+                className="size-5 rounded border-[#C9A25D] accent-[#8C6223]"
+              />
+              <span className="text-xs font-semibold text-[#574C43]">
+                Dana tunai/transfer masuk ke dompet sekarang (non-PayLater)
+              </span>
+            </label>
+          ) : null}
+
+          {needsWallet ? (
+            <div>
+              <p className="mb-1 text-xs font-semibold text-[#574C43]">
+                {kind === "RECEIVABLE"
+                  ? "Ambil dana pinjaman dari Dompet"
+                  : "Masukkan dana pinjaman ke Dompet"}
+              </p>
+              <div className="-mx-4 flex gap-2.5 overflow-x-auto px-4 py-2">
+                {pockets.map((p) => (
+                  <button
+                    key={p.id}
+                    type="button"
+                    onClick={() => setPocketId(p.id)}
+                    className={`min-h-11 shrink-0 rounded-xl border px-3.5 text-xs font-semibold ${
+                      pocketId === p.id
+                        ? "border-[#8C6223] bg-[#8C6223] text-[#FFFDF9]"
+                        : "border-[#E2D7C5] bg-[#FFFDF9] text-[#574C43]"
+                    }`}
+                  >
+                    {p.name} ({formatRupiah(p.balance)})
+                  </button>
+                ))}
+              </div>
+            </div>
+          ) : null}
 
           <div className="rounded-2xl border border-[#E2D7C5] bg-[#FFFDF9] p-4">
             <label

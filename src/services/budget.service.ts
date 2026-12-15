@@ -1,4 +1,5 @@
 import { db, type ArthaLocalDB, type Budget } from "../db/dexie";
+import { toYearMonth } from "../utils/date";
 
 export interface UpsertBudgetInput {
   category: string;
@@ -62,20 +63,26 @@ export async function upsertBudget(
 }
 
 /**
- * Compute monthly spending progress against defined category budgets.
+ * Compute monthly spending progress against defined category budgets (respecting cycleStartDay).
  */
 export async function getBudgetStatuses(
   yearMonth: string,
   database: ArthaLocalDB = db
 ): Promise<BudgetStatus[]> {
-  const [budgets, txs] = await Promise.all([
+  const profile = await database.profiles.toCollection().first();
+  const cycleStartDay = profile?.cycleStartDay ?? 1;
+
+  const [budgets, allTxs] = await Promise.all([
     database.budgets.where("yearMonth").equals(yearMonth).toArray(),
-    database.transactions.where("yearMonth").equals(yearMonth).toArray(),
+    cycleStartDay === 1
+      ? database.transactions.where("yearMonth").equals(yearMonth).toArray()
+      : database.transactions.where("type").equals("EXPENSE").toArray(),
   ]);
 
   const spentByCategory = new Map<string, number>();
-  for (const tx of txs) {
+  for (const tx of allTxs) {
     if (tx.type !== "EXPENSE") continue;
+    if (toYearMonth(tx.occurredAt, cycleStartDay) !== yearMonth) continue;
     spentByCategory.set(
       tx.category,
       (spentByCategory.get(tx.category) ?? 0) + tx.amount
@@ -98,19 +105,31 @@ export async function getBudgetStatuses(
 }
 
 /**
- * Generate a monthly expense composition and savings rate report.
+ * Generate a monthly expense composition and savings rate report (respecting cycleStartDay).
  */
 export async function getCategoryReport(
   yearMonth: string,
   database: ArthaLocalDB = db
 ): Promise<CategoryReport> {
-  const txs = await database.transactions.where("yearMonth").equals(yearMonth).toArray();
+  const profile = await database.profiles.toCollection().first();
+  const cycleStartDay = profile?.cycleStartDay ?? 1;
+
+  const txs =
+    cycleStartDay === 1
+      ? await database.transactions.where("yearMonth").equals(yearMonth).toArray()
+      : await database.transactions
+          .where("type")
+          .anyOf("INCOME", "EXPENSE")
+          .toArray();
 
   let totalIncome = 0;
   let totalExpense = 0;
   const byCategory = new Map<string, number>();
 
   for (const tx of txs) {
+    if (tx.type !== "INCOME" && tx.type !== "EXPENSE") continue;
+    if (toYearMonth(tx.occurredAt, cycleStartDay) !== yearMonth) continue;
+
     if (tx.type === "INCOME") totalIncome += tx.amount;
     if (tx.type === "EXPENSE") {
       totalExpense += tx.amount;

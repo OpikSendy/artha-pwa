@@ -5,10 +5,11 @@ import {
   type PocketKind,
   type Transaction,
 } from "../db/dexie";
+import { formatRupiah } from "../utils/currency";
 import { toYearMonth } from "../utils/date";
 
 export interface RecordTransactionInput {
-  type: "INCOME" | "EXPENSE" | "TRANSFER";
+  type: "INCOME" | "EXPENSE" | "TRANSFER" | "OPENING_BALANCE";
   amount: number;
   category: string;
   note?: string;
@@ -33,7 +34,7 @@ function assertPositiveInteger(amount: number, field = "amount"): number {
   return amount;
 }
 
-async function applyPocketDelta(
+export async function applyPocketDelta(
   database: ArthaLocalDB,
   pocketId: string,
   delta: number
@@ -42,9 +43,15 @@ async function applyPocketDelta(
   if (!pocket) {
     throw new Error(`Kantong tidak ditemukan: ${pocketId}`);
   }
+  const nextBalance = pocket.balance + delta;
+  if (nextBalance < 0) {
+    throw new Error(
+      `Saldo ${pocket.name} (${formatRupiah(pocket.balance)}) tidak cukup.`
+    );
+  }
   const updated: Pocket = {
     ...pocket,
-    balance: pocket.balance + delta,
+    balance: nextBalance,
   };
   await database.pockets.put(updated);
   return updated;
@@ -56,7 +63,7 @@ async function applyTransactionEffect(
   direction: 1 | -1
 ): Promise<Pocket[]> {
   const updatedPockets: Pocket[] = [];
-  if (tx.type === "INCOME") {
+  if (tx.type === "INCOME" || tx.type === "OPENING_BALANCE") {
     updatedPockets.push(
       await applyPocketDelta(database, tx.pocketId, tx.amount * direction)
     );
@@ -65,18 +72,25 @@ async function applyTransactionEffect(
       await applyPocketDelta(database, tx.pocketId, -tx.amount * direction)
     );
   } else if (tx.type === "TRANSFER" && tx.targetPocketId) {
-    updatedPockets.push(
-      await applyPocketDelta(database, tx.pocketId, -tx.amount * direction)
-    );
-    updatedPockets.push(
-      await applyPocketDelta(database, tx.targetPocketId, tx.amount * direction)
-    );
+    if (direction === 1) {
+      updatedPockets.push(await applyPocketDelta(database, tx.pocketId, -tx.amount));
+      updatedPockets.push(
+        await applyPocketDelta(database, tx.targetPocketId, tx.amount)
+      );
+    } else {
+      // Reverse transfer: deduct from target first, then return to source
+      updatedPockets.push(
+        await applyPocketDelta(database, tx.targetPocketId, -tx.amount)
+      );
+      updatedPockets.push(await applyPocketDelta(database, tx.pocketId, tx.amount));
+    }
   }
   return updatedPockets;
 }
 
 /**
- * Record INCOME, EXPENSE, or internal TRANSFER atomically and update pocket balances.
+ * Record INCOME, EXPENSE, OPENING_BALANCE, or internal TRANSFER atomically.
+ * Enforces zero-negative balance on all outflows.
  */
 export async function recordTransaction(
   input: RecordTransactionInput,
@@ -93,6 +107,9 @@ export async function recordTransaction(
     }
   }
 
+  const profile = await database.profiles.toCollection().first();
+  const cycleStartDay = profile?.cycleStartDay ?? 1;
+
   const now = new Date().toISOString();
   const txRecord: Transaction = {
     id: crypto.randomUUID(),
@@ -100,13 +117,17 @@ export async function recordTransaction(
     amount,
     category:
       input.category.trim() ||
-      (input.type === "TRANSFER" ? "Pindah Kantong" : "Umum"),
+      (input.type === "TRANSFER"
+        ? "Pindah Kantong"
+        : input.type === "OPENING_BALANCE"
+          ? "Saldo Awal"
+          : "Umum"),
     note: (input.note ?? "").trim(),
     pocketId: input.pocketId,
     targetPocketId: input.type === "TRANSFER" ? (input.targetPocketId ?? null) : null,
     debtId: null,
     occurredAt: input.occurredAt,
-    yearMonth: toYearMonth(input.occurredAt),
+    yearMonth: toYearMonth(input.occurredAt, cycleStartDay),
     createdAt: now,
   };
 
@@ -140,6 +161,9 @@ export async function updateTransaction(
     }
   }
 
+  const profile = await database.profiles.toCollection().first();
+  const cycleStartDay = profile?.cycleStartDay ?? 1;
+
   let updatedTx!: Transaction;
   let updatedPockets: Pocket[] = [];
 
@@ -148,11 +172,10 @@ export async function updateTransaction(
     if (!existing) {
       throw new Error("Transaksi tidak ditemukan.");
     }
-    if (existing.type === "DEBT_PAYMENT") {
-      throw new Error("Transaksi pelunasan utang tidak dapat diubah langsung.");
+    if (existing.type === "DEBT_PAYMENT" || existing.type === "DEBT_ORIGIN") {
+      throw new Error("Transaksi utang/piutang tidak dapat diubah langsung.");
     }
 
-    // Reverse old effect, then apply new effect
     await applyTransactionEffect(database, existing, -1);
 
     updatedTx = {
@@ -166,7 +189,7 @@ export async function updateTransaction(
       pocketId: input.pocketId,
       targetPocketId: input.type === "TRANSFER" ? (input.targetPocketId ?? null) : null,
       occurredAt: input.occurredAt,
-      yearMonth: toYearMonth(input.occurredAt),
+      yearMonth: toYearMonth(input.occurredAt, cycleStartDay),
     };
 
     updatedPockets = await applyTransactionEffect(database, updatedTx, 1);
@@ -178,7 +201,6 @@ export async function updateTransaction(
 
 /**
  * Delete a transaction and reverse its pocket balance effect atomically.
- * Note: DEBT_PAYMENT reversal also restores the linked debt's remainingAmount.
  */
 export async function deleteTransaction(
   transactionId: string,
@@ -207,6 +229,13 @@ export async function deleteTransaction(
             remainingAmount: restoredRemaining,
             status: restoredRemaining >= debt.totalAmount ? "OPEN" : "PARTIAL",
           });
+        }
+      } else if (existing.type === "DEBT_ORIGIN" && existing.debtId) {
+        const debt = await database.debts.get(existing.debtId);
+        if (debt) {
+          const pocketDelta = debt.kind === "RECEIVABLE" ? existing.amount : -existing.amount;
+          await applyPocketDelta(database, existing.pocketId, pocketDelta);
+          await database.debts.delete(debt.id);
         }
       } else {
         await applyTransactionEffect(database, existing, -1);
@@ -256,33 +285,43 @@ export async function createPocket(
 }
 
 /**
- * Aggregate monthly INCOME vs EXPENSE cards for a given year (sorted newest month first).
+ * Aggregate monthly INCOME vs EXPENSE cards for a given year (respecting cycleStartDay).
+ * Excludes TRANSFER, OPENING_BALANCE, DEBT_ORIGIN, and DEBT_PAYMENT from cashflow stats.
  */
 export async function getMonthlySummaries(
   year: number,
   database: ArthaLocalDB = db,
   referenceNow: Date = new Date()
 ): Promise<MonthlySummary[]> {
-  const prefix = `${year}-`;
+  const profile = await database.profiles.toCollection().first();
+  const cycleStartDay = profile?.cycleStartDay ?? 1;
+
+  // Query wide enough range when cycleStartDay > 1 (Dec prev year to Dec target year)
+  const startBound = cycleStartDay > 1 ? `${year - 1}-11` : `${year}-01`;
+  const endBound = `${year}-12\uffff`;
+
   const txs = await database.transactions
     .where("yearMonth")
-    .between(prefix, `${year}-\uffff`, true, true)
+    .between(startBound, endBound, true, true)
     .toArray();
 
   const buckets = new Map<string, { income: number; expense: number }>();
 
   for (const tx of txs) {
     if (tx.type !== "INCOME" && tx.type !== "EXPENSE") continue;
-    const current = buckets.get(tx.yearMonth) ?? { income: 0, expense: 0 };
+    const billingYm = toYearMonth(tx.occurredAt, cycleStartDay);
+    if (!billingYm.startsWith(`${year}-`)) continue;
+
+    const current = buckets.get(billingYm) ?? { income: 0, expense: 0 };
     if (tx.type === "INCOME") {
       current.income += tx.amount;
     } else {
       current.expense += tx.amount;
     }
-    buckets.set(tx.yearMonth, current);
+    buckets.set(billingYm, current);
   }
 
-  const activeYearMonth = toYearMonth(referenceNow);
+  const activeYearMonth = toYearMonth(referenceNow, cycleStartDay);
 
   return Array.from(buckets.entries())
     .sort(([a], [b]) => b.localeCompare(a))

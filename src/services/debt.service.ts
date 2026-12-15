@@ -1,10 +1,13 @@
 import { db, type ArthaLocalDB, type Debt, type DebtKind, type Transaction } from "../db/dexie";
 import { toYearMonth } from "../utils/date";
+import { applyPocketDelta } from "./finance.service";
 
 export interface CreateDebtInput {
   kind: DebtKind;
   personName: string;
   totalAmount: number;
+  pocketId?: string | null;
+  isCashLoan?: boolean;
   dueDate?: string | null;
   note?: string;
 }
@@ -17,7 +20,8 @@ export interface SettleDebtInput {
 }
 
 /**
- * Create a new payable (utang) or receivable (piutang) record.
+ * Create a new payable (utang) or receivable (piutang) record,
+ * syncing wallet balance atomically for receivables and cash loans.
  */
 export async function createDebt(
   input: CreateDebtInput,
@@ -31,6 +35,17 @@ export async function createDebt(
     throw new Error("Nominal utang/piutang harus bilangan bulat positif.");
   }
 
+  const needsWalletMove =
+    input.kind === "RECEIVABLE" || (input.kind === "PAYABLE" && input.isCashLoan === true);
+
+  if (needsWalletMove && !input.pocketId) {
+    throw new Error("Pilih dompet/kantong terkait untuk mutasi dana.");
+  }
+
+  const profile = await database.profiles.toCollection().first();
+  const cycleStartDay = profile?.cycleStartDay ?? 1;
+  const now = new Date().toISOString();
+
   const debt: Debt = {
     id: crypto.randomUUID(),
     kind: input.kind,
@@ -40,16 +55,44 @@ export async function createDebt(
     dueDate: input.dueDate ?? null,
     status: "OPEN",
     note: (input.note ?? "").trim(),
-    createdAt: new Date().toISOString(),
+    createdAt: now,
   };
 
-  await database.debts.add(debt);
+  await database.transaction(
+    "rw",
+    [database.debts, database.pockets, database.transactions],
+    async () => {
+      if (needsWalletMove && input.pocketId) {
+        const delta = input.kind === "RECEIVABLE" ? -input.totalAmount : input.totalAmount;
+        await applyPocketDelta(database, input.pocketId, delta);
+
+        const originTx: Transaction = {
+          id: crypto.randomUUID(),
+          type: "DEBT_ORIGIN",
+          amount: input.totalAmount,
+          category:
+            input.kind === "RECEIVABLE" ? "Piutang Diberikan" : "Pinjaman Diterima",
+          note: `${personName}${debt.note ? ` - ${debt.note}` : ""}`,
+          pocketId: input.pocketId,
+          targetPocketId: null,
+          debtId: debt.id,
+          occurredAt: now,
+          yearMonth: toYearMonth(now, cycleStartDay),
+          createdAt: now,
+        };
+        await database.transactions.add(originTx);
+      }
+
+      await database.debts.add(debt);
+    }
+  );
+
   return debt;
 }
 
 /**
- * Record a partial or full debt settlement atomically, updating debt status,
- * pocket balance, and inserting a DEBT_PAYMENT transaction log.
+ * Record a partial or full debt settlement atomically, enforcing zero-negative balance
+ * when paying off a payable.
  */
 export async function settleDebt(
   input: SettleDebtInput,
@@ -58,6 +101,9 @@ export async function settleDebt(
   if (!Number.isInteger(input.amount) || input.amount <= 0) {
     throw new Error("Nominal pembayaran harus bilangan bulat positif.");
   }
+
+  const profile = await database.profiles.toCollection().first();
+  const cycleStartDay = profile?.cycleStartDay ?? 1;
 
   let updatedDebt!: Debt;
   let txRecord!: Transaction;
@@ -77,16 +123,8 @@ export async function settleDebt(
         throw new Error("Nominal melebihi sisa tagihan.");
       }
 
-      const pocket = await database.pockets.get(input.pocketId);
-      if (!pocket) {
-        throw new Error("Kantong tidak ditemukan.");
-      }
-
       const delta = debt.kind === "PAYABLE" ? -input.amount : input.amount;
-      await database.pockets.put({
-        ...pocket,
-        balance: pocket.balance + delta,
-      });
+      await applyPocketDelta(database, input.pocketId, delta);
 
       const nextRemaining = debt.remainingAmount - input.amount;
       updatedDebt = {
@@ -106,7 +144,7 @@ export async function settleDebt(
         targetPocketId: null,
         debtId: debt.id,
         occurredAt: input.occurredAt,
-        yearMonth: toYearMonth(input.occurredAt),
+        yearMonth: toYearMonth(input.occurredAt, cycleStartDay),
         createdAt: new Date().toISOString(),
       };
       await database.transactions.add(txRecord);

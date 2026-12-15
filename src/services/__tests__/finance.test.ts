@@ -171,11 +171,14 @@ describe("ARTHA Finance Service v1.1", () => {
         kind: "RECEIVABLE",
         personName: "Rangga Pratama",
         totalAmount: 1_000_000,
+        pocketId: "pocket-operasional",
         dueDate: "2026-12-20",
         note: "Talangan tiket",
       },
       testDb
     );
+    // Lending 1,000,000 reduced operational balance from 4,100,000 to 3,100,000
+    expect((await testDb.pockets.get("pocket-operasional"))?.balance).toBe(3_100_000);
 
     const partial = await settleDebt(
       {
@@ -198,6 +201,49 @@ describe("ARTHA Finance Service v1.1", () => {
       testDb
     );
     expect(paid.debt.status).toBe("PAID");
+    // After full repayment, operational balance is back to 4,100,000
+    expect((await testDb.pockets.get("pocket-operasional"))?.balance).toBe(4_100_000);
+  });
+
+  it("blocks negative balances on EXPENSE, TRANSFER, and RECEIVABLE", async () => {
+    await expect(
+      recordTransaction(
+        {
+          type: "EXPENSE",
+          amount: 100_000,
+          category: "Makan",
+          pocketId: "pocket-operasional",
+          occurredAt: "2026-12-15T12:00:00.000Z",
+        },
+        testDb
+      )
+    ).rejects.toThrow("tidak cukup");
+
+    await expect(
+      recordTransaction(
+        {
+          type: "TRANSFER",
+          amount: 50_000,
+          category: "Alokasi",
+          pocketId: "pocket-operasional",
+          targetPocketId: "pocket-dana-darurat",
+          occurredAt: "2026-12-15T12:00:00.000Z",
+        },
+        testDb
+      )
+    ).rejects.toThrow("tidak cukup");
+
+    await expect(
+      createDebt(
+        {
+          kind: "RECEIVABLE",
+          personName: "Cut Mutia",
+          totalAmount: 200_000,
+          pocketId: "pocket-operasional",
+        },
+        testDb
+      )
+    ).rejects.toThrow("tidak cukup");
   });
 
   it("exports v2 backup and restores both v1 and v2 backup payloads atomically", async () => {

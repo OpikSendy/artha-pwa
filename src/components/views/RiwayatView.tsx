@@ -293,9 +293,12 @@ export function RiwayatView({ initialFilter }: { initialFilter?: string }) {
               </h2>
               <div className="divide-y divide-[#E2D7C5] rounded-2xl border border-[#E2D7C5] bg-[#FFFDF9]">
                 {items.map((tx) => {
-                  const isIncome = tx.type === "INCOME";
+                  const isIncome =
+                    tx.type === "INCOME" ||
+                    tx.type === "OPENING_BALANCE" ||
+                    (tx.type === "DEBT_ORIGIN" && tx.category === "Pinjaman Diterima");
                   const isTransfer = tx.type === "TRANSFER";
-                  const isDebt = tx.type === "DEBT_PAYMENT";
+                  const isDebt = tx.type === "DEBT_PAYMENT" || tx.type === "DEBT_ORIGIN";
                   const sign = isIncome ? "+" : isTransfer ? undefined : "-";
                   const amountColor = isIncome
                     ? "text-[#1E6B43]"

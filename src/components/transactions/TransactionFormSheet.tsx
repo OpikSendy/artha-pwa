@@ -9,7 +9,7 @@ import {
   Bus,
   ReceiptText,
   Gamepad2,
-  PiggyBank,
+  HeartPulse,
   Banknote,
   Gift,
   Store,
@@ -46,7 +46,7 @@ const EXPENSE_CATEGORIES: { id: string; label: string; Icon: LucideIcon }[] = [
   { id: "Transport", label: "Transport", Icon: Bus },
   { id: "Tagihan", label: "Tagihan", Icon: ReceiptText },
   { id: "Hiburan", label: "Hiburan", Icon: Gamepad2 },
-  { id: "Tabungan", label: "Tabungan", Icon: PiggyBank },
+  { id: "Kesehatan", label: "Kesehatan", Icon: HeartPulse },
 ];
 
 const INCOME_CATEGORIES: { id: string; label: string; Icon: LucideIcon }[] = [
@@ -114,7 +114,11 @@ export function TransactionFormSheet({
   useEffect(() => {
     if (!pockets.length) return;
     if (!pocketId || !pockets.some((p) => p.id === pocketId)) {
-      setPocketId(pockets[0].id);
+      const preferred =
+        pockets.find((p) => p.isDefault) ??
+        pockets.find((p) => p.kind === "WALLET") ??
+        pockets[0];
+      setPocketId(preferred.id);
     }
   }, [pockets, pocketId]);
 
@@ -318,7 +322,7 @@ export function TransactionFormSheet({
                         : "border-[#E2D7C5] bg-[#FFFDF9] text-[#574C43]"
                     }`}
                   >
-                    {p.name}
+                    {p.name} ({formatRupiah(p.balance)})
                   </button>
                 );
               })}

@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { ChevronRight } from "lucide-react";
+import { db } from "@/db/dexie";
 import { getCategoryReport } from "@/services/budget.service";
 import { arthaKeys } from "@/lib/query";
 import { navigateArtha } from "@/lib/navigation";
@@ -29,6 +30,25 @@ export function LaporanView() {
     queryKey: arthaKeys.report(selectedYm),
     queryFn: () => getCategoryReport(selectedYm),
   });
+
+  const { data: pockets = [] } = useQuery({
+    queryKey: arthaKeys.pockets,
+    queryFn: () => db.pockets.toArray(),
+  });
+
+  const { data: debts = [] } = useQuery({
+    queryKey: arthaKeys.debts,
+    queryFn: () => db.debts.where("status").notEqual("PAID").toArray(),
+  });
+
+  const totalCash = pockets.reduce((acc, p) => acc + p.balance, 0);
+  const activeReceivables = debts
+    .filter((d) => d.kind === "RECEIVABLE")
+    .reduce((acc, d) => acc + d.remainingAmount, 0);
+  const activePayables = debts
+    .filter((d) => d.kind === "PAYABLE")
+    .reduce((acc, d) => acc + d.remainingAmount, 0);
+  const netWorth = totalCash + activeReceivables - activePayables;
 
   const totalIncome = report?.totalIncome ?? 0;
   const totalExpense = report?.totalExpense ?? 0;
@@ -80,6 +100,22 @@ export function LaporanView() {
             </p>
           </div>
         </div>
+      </section>
+
+      <section className="rounded-2xl border border-[#C9A25D]/70 bg-[#FFFDF9] p-4 shadow-sm">
+        <p className="text-[11px] font-semibold text-[#574C43]">
+          Kekayaan Bersih (Net Worth)
+        </p>
+        <p
+          data-testid="report-net-worth"
+          className="mt-1 text-xl font-bold text-[#1F1915] tabular-nums"
+        >
+          {formatRupiah(netWorth)}
+        </p>
+        <p className="mt-1 text-[11px] font-medium text-[#75685C] tabular-nums">
+          Total Uang {formatRupiah(totalCash)} + Piutang {formatRupiah(activeReceivables)} - Utang{" "}
+          {formatRupiah(activePayables)}
+        </p>
       </section>
 
       <section className="space-y-2.5">

@@ -1,7 +1,13 @@
 import Dexie, { type Table } from "dexie";
 
 export type PocketKind = "WALLET" | "SAVINGS";
-export type TransactionType = "INCOME" | "EXPENSE" | "TRANSFER" | "DEBT_PAYMENT";
+export type TransactionType =
+  | "INCOME"
+  | "EXPENSE"
+  | "TRANSFER"
+  | "DEBT_PAYMENT"
+  | "DEBT_ORIGIN"
+  | "OPENING_BALANCE";
 export type DebtKind = "PAYABLE" | "RECEIVABLE";
 export type DebtStatus = "OPEN" | "PARTIAL" | "PAID";
 export type AuthProvider = "LOCAL" | "GOOGLE";

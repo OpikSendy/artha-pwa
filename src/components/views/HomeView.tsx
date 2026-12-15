@@ -54,7 +54,13 @@ export function HomeView() {
     queryFn: () => db.transactions.orderBy("occurredAt").reverse().limit(4).toArray(),
   });
 
-  const totalBalance = pockets.reduce((acc, p) => acc + p.balance, 0);
+  const walletBalance = pockets
+    .filter((p) => p.kind === "WALLET")
+    .reduce((acc, p) => acc + p.balance, 0);
+  const savingsBalance = pockets
+    .filter((p) => p.kind === "SAVINGS")
+    .reduce((acc, p) => acc + p.balance, 0);
+  const totalBalance = walletBalance + savingsBalance;
   const totalIncome = monthlyCards.reduce((acc, m) => acc + m.totalIncome, 0);
   const totalExpense = monthlyCards.reduce((acc, m) => acc + m.totalExpense, 0);
   const previewMonths = monthlyCards.slice(0, 2);
@@ -100,6 +106,10 @@ export function HomeView() {
           className="mt-0.5 text-[28px] font-bold leading-tight tracking-[-0.02em] text-[#E7C37A] tabular-nums"
         >
           {hidden ? "Rp ••••••••" : formatRupiah(totalBalance)}
+        </p>
+        <p className="mt-1 text-[11px] font-medium text-[#DECBB3] tabular-nums">
+          Dompet {hidden ? "••••" : formatRupiah(walletBalance)} · Tabungan{" "}
+          {hidden ? "••••" : formatRupiah(savingsBalance)}
         </p>
 
         <div className="mt-4 grid grid-cols-2 gap-4 border-t border-[#DECBB3]/20 pt-3.5">
@@ -322,9 +332,12 @@ export function HomeView() {
         ) : (
           <div className="divide-y divide-[#E2D7C5] rounded-2xl border border-[#E2D7C5] bg-[#FFFDF9]">
             {allTransactions.map((tx) => {
-              const isIncome = tx.type === "INCOME";
+              const isIncome =
+                tx.type === "INCOME" ||
+                tx.type === "OPENING_BALANCE" ||
+                (tx.type === "DEBT_ORIGIN" && tx.category === "Pinjaman Diterima");
               const isTransfer = tx.type === "TRANSFER";
-              const isDebt = tx.type === "DEBT_PAYMENT";
+              const isDebt = tx.type === "DEBT_PAYMENT" || tx.type === "DEBT_ORIGIN";
               const sign = isIncome ? "+" : isTransfer ? undefined : "-";
               const amountColor = isIncome
                 ? "text-[#1E6B43]"

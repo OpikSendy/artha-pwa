@@ -29,16 +29,27 @@ const SHORT_MONTH_NAMES_ID = [
 ];
 
 /**
- * Extract "YYYY-MM" from an ISO timestamp or Date instance.
+ * Extract "YYYY-MM" from an ISO timestamp or Date instance, respecting optional billing cycleStartDay (1, 25, 28).
+ * Example for cycleStartDay = 25: 2026-11-25 belongs to "2026-12".
  */
-export function toYearMonth(input: string | Date): string {
-  if (typeof input === "string" && /^\d{4}-\d{2}/.test(input)) {
-    return input.slice(0, 7);
+export function toYearMonth(
+  input: string | Date,
+  cycleStartDay: 1 | 25 | 28 = 1
+): string {
+  const dateKey = toDateKey(input);
+  const [yStr, mStr, dStr] = dateKey.split("-");
+  let year = Number.parseInt(yStr ?? "2026", 10);
+  let month = Number.parseInt(mStr ?? "1", 10);
+  const day = Number.parseInt(dStr ?? "1", 10);
+
+  if (cycleStartDay > 1 && day >= cycleStartDay) {
+    month += 1;
+    if (month > 12) {
+      month = 1;
+      year += 1;
+    }
   }
-  const date = typeof input === "string" ? new Date(input) : input;
-  const year = date.getFullYear();
-  const month = String(date.getMonth() + 1).padStart(2, "0");
-  return `${year}-${month}`;
+  return `${year}-${String(month).padStart(2, "0")}`;
 }
 
 /**

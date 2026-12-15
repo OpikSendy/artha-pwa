@@ -162,7 +162,7 @@ export async function registerLocalAccount(
     if (defaultPocket) {
       await recordTransaction(
         {
-          type: "INCOME",
+          type: "OPENING_BALANCE",
           amount: input.initialBalance,
           category: "Saldo Awal",
           note: "Saldo awal pendaftaran",
