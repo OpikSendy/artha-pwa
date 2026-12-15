@@ -19,14 +19,14 @@ Dokumen ini menjadi panduan eksekusi bertahap (*milestone-by-milestone*) untuk m
 - [x] Buat unit test dengan `bun test` untuk memastikan akurasi saldo, transfer antar kantong, agregasi bulanan, dan restore backup.
 
 ## Milestone 3: Design System, Bottom Nav & Center FAB
-- [ ] Terapkan tema warna **Warm Ivory (`#F7F3EC`) + Dark Walnut (`#3B2618`–`#24160E`) + Warm Gold (`#C9A25D`)** dan font dengan `tabular-nums`.
-- [ ] Bangun `BottomNav` (4 tab: `Beranda`, `Kantong`, `Riwayat`, `Pengaturan`) dengan **Center FAB (`+`)** di tengah yang menonjol.
-- [ ] Bangun **Quick Action Sheet** saat Center FAB ditekan:
+- [x] Terapkan tema warna **Warm Ivory (`#F7F3EC`) + Dark Walnut (`#3B2618`–`#24160E`) + Warm Gold (`#C9A25D`)** dan font dengan `tabular-nums`.
+- [x] Bangun `BottomNav` (4 tab: `Beranda`, `Kantong`, `Riwayat`, `Pengaturan`) dengan **Center FAB (`+`)** di tengah yang menonjol.
+- [x] Bangun **Quick Action Sheet** saat Center FAB ditekan:
   - Pengeluaran
   - Pemasukan
   - Pindah Kantong
   - Utang / Piutang
-- [ ] Bangun **Bottom Sheet Input Nominal** dengan format Rupiah otomatis dan tombol chip cepat (`+50rb`, `+100rb`, `+500rb`).
+- [x] Bangun **Bottom Sheet Input Nominal** dengan format Rupiah otomatis dan tombol chip cepat (`+50rb`, `+100rb`, `+500rb`).
 
 ## Milestone 4: Core Pages (Beranda, Kantong, Riwayat, Pengaturan)
 - [ ] **Beranda (`/`)**:

@@ -1,10 +1,26 @@
 "use client";
 
 import { useState } from "react";
+import { useLiveQuery } from "dexie-react-hooks";
 import { Eye, EyeOff, ChevronLeft, ChevronRight } from "lucide-react";
+import { db } from "@/db/dexie";
+import { getMonthlySummaries } from "@/services/finance.service";
+import { formatRupiah } from "@/utils/currency";
+import { formatMonthYearLabel, toYearMonth } from "@/utils/date";
 
 export default function HomePage() {
   const [hidden, setHidden] = useState(false);
+  const [year, setYear] = useState(() => new Date().getFullYear());
+
+  const pockets = useLiveQuery(() => db.pockets.toArray(), []) ?? [];
+  const monthlyCards =
+    useLiveQuery(() => getMonthlySummaries(year), [year]) ?? [];
+
+  const totalBalance = pockets.reduce((acc, p) => acc + p.balance, 0);
+  const currentYm = toYearMonth(new Date());
+  const currentMonthSummary = monthlyCards.find((m) => m.yearMonth === currentYm);
+  const totalIncome = currentMonthSummary?.totalIncome ?? 0;
+  const totalExpense = currentMonthSummary?.totalExpense ?? 0;
 
   return (
     <div className="space-y-5 pt-2">
@@ -44,20 +60,20 @@ export default function HomePage() {
           data-testid="hero-total-balance"
           className="mt-0.5 text-[28px] font-bold leading-tight tracking-[-0.02em] text-[#E7C37A] tabular-nums"
         >
-          {hidden ? "Rp ••••••••" : "Rp 28.450.000"}
+          {hidden ? "Rp ••••••••" : formatRupiah(totalBalance)}
         </p>
 
         <div className="mt-4 grid grid-cols-2 gap-4 border-t border-[#DECBB3]/20 pt-3.5">
           <div>
-            <p className="text-[11px] font-medium text-[#DECBB3]">Total Pemasukan</p>
+            <p className="text-[11px] font-medium text-[#DECBB3]">Pemasukan Bulan Ini</p>
             <p className="mt-0.5 text-sm font-semibold text-[#FFFDF9] tabular-nums">
-              {hidden ? "Rp ••••••" : "Rp 45.200.000"}
+              {hidden ? "Rp ••••••" : formatRupiah(totalIncome)}
             </p>
           </div>
           <div>
-            <p className="text-[11px] font-medium text-[#DECBB3]">Total Pengeluaran</p>
+            <p className="text-[11px] font-medium text-[#DECBB3]">Pengeluaran Bulan Ini</p>
             <p className="mt-0.5 text-sm font-semibold text-[#FFFDF9] tabular-nums">
-              {hidden ? "Rp ••••••" : "Rp 16.750.000"}
+              {hidden ? "Rp ••••••" : formatRupiah(totalExpense)}
             </p>
           </div>
         </div>
@@ -76,17 +92,19 @@ export default function HomePage() {
               type="button"
               data-testid="year-prev-btn"
               aria-label="Tahun sebelumnya"
+              onClick={() => setYear((y) => y - 1)}
               className="flex min-h-11 min-w-11 items-center justify-center text-[#574C43]"
             >
               <ChevronLeft className="size-4" strokeWidth={1.75} aria-hidden="true" />
             </button>
             <span className="px-1 text-xs font-bold text-[#1F1915] tabular-nums">
-              2026
+              {year}
             </span>
             <button
               type="button"
               data-testid="year-next-btn"
               aria-label="Tahun berikutnya"
+              onClick={() => setYear((y) => y + 1)}
               className="flex min-h-11 min-w-11 items-center justify-center text-[#574C43]"
             >
               <ChevronRight className="size-4" strokeWidth={1.75} aria-hidden="true" />
@@ -94,27 +112,58 @@ export default function HomePage() {
           </div>
         </div>
 
-        <article
-          data-testid="monthly-card-2026-12"
-          className="walnut-card rounded-2xl p-4 text-[#FFFDF9]"
-        >
-          <div className="flex items-center justify-between">
-            <h3 className="text-sm font-bold text-[#FFFDF9]">Desember 2026</h3>
-            <span className="rounded-full bg-[#C9A25D]/25 px-2.5 py-0.5 text-[11px] font-semibold text-[#E7C37A]">
-              Aktif
-            </span>
+        {monthlyCards.length === 0 ? (
+          <div className="rounded-2xl border border-dashed border-[#C9A25D] bg-[#FFFDF9] p-5 text-center">
+            <p className="text-sm font-semibold text-[#1F1915]">
+              Belum ada catatan di tahun {year}
+            </p>
+            <p className="mt-1 text-xs font-medium text-[#574C43]">
+              Tekan tombol + di tengah bawah untuk mencatat pemasukan atau pengeluaran pertama.
+            </p>
           </div>
-          <p className="mt-1.5 text-base font-bold text-[#E7C37A] tabular-nums">
-            Sisa Uang: {hidden ? "Rp ••••••" : "Rp 5.820.000"}
-          </p>
-          <div className="mt-2.5 h-2 w-full overflow-hidden rounded-full bg-[#FFFDF9]/15">
-            <div className="walnut-bar-fill h-full w-[68%] rounded-full" />
+        ) : (
+          <div className="space-y-3">
+            {monthlyCards.map((item) => (
+              <article
+                key={item.yearMonth}
+                data-testid={`monthly-card-${item.yearMonth}`}
+                className="walnut-card rounded-2xl p-4 text-[#FFFDF9]"
+              >
+                <div className="flex items-center justify-between">
+                  <h3 className="text-sm font-bold text-[#FFFDF9]">
+                    {formatMonthYearLabel(item.yearMonth)}
+                  </h3>
+                  <span
+                    className={`rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${
+                      item.badge === "Defisit"
+                        ? "bg-[#9E3329]/45 text-[#FFDAD6]"
+                        : "bg-[#C9A25D]/25 text-[#E7C37A]"
+                    }`}
+                  >
+                    {item.badge}
+                  </span>
+                </div>
+                <p className="mt-1.5 text-base font-bold text-[#E7C37A] tabular-nums">
+                  Sisa Uang: {hidden ? "Rp ••••••" : formatRupiah(item.remaining)}
+                </p>
+                <div className="mt-2.5 h-2 w-full overflow-hidden rounded-full bg-[#FFFDF9]/15">
+                  <div
+                    className="walnut-bar-fill h-full rounded-full transition-all"
+                    style={{ width: `${item.ratio}%` }}
+                  />
+                </div>
+                <div className="mt-2.5 flex items-center justify-between text-xs text-[#DECBB3] tabular-nums">
+                  <span>
+                    Pemasukan {hidden ? "••••" : formatRupiah(item.totalIncome)}
+                  </span>
+                  <span>
+                    Pengeluaran {hidden ? "••••" : formatRupiah(item.totalExpense)}
+                  </span>
+                </div>
+              </article>
+            ))}
           </div>
-          <div className="mt-2.5 flex items-center justify-between text-xs text-[#DECBB3] tabular-nums">
-            <span>Pemasukan {hidden ? "••••" : "Rp 8.500.000"}</span>
-            <span>Pengeluaran {hidden ? "••••" : "Rp 2.680.000"}</span>
-          </div>
-        </article>
+        )}
       </section>
     </div>
   );
