@@ -117,3 +117,28 @@ Dokumen ini menjadi panduan eksekusi bertahap (*milestone-by-milestone*) untuk m
 - [x] **Tabungan (`KantongView.tsx` & `DompetView.tsx`)**: Tambahkan **Context Strip Total Uang (`Total = Dompet + Tabungan`)** serta tombol aksi fokus (`Isi Tabungan`, `Tarik`, `Top Up`, `Pakai`).
 - [x] **Laporan (`LaporanView.tsx`, `BulananView.tsx`, `AnggaranView.tsx`, `TagihanView.tsx`, `RiwayatView.tsx`)**: Tambahkan **Sub-Navigasi 5 Modul** (`Ringkasan · Bulanan · Anggaran · Tagihan · Riwayat`) dan pastikan semua tombol aksi membuka sheet fokus.
 - [x] Verifikasi `bun test`, `bun run build`, uji Playwright iPhone X (`375x812`) dengan bukti screenshot visual (`SS`), commit & `git subtree push` ke `OpikSendy/artha-pwa`.
+
+
+---
+
+## Fase v1.4.0 — Koleksi Kartu Digital, Sistem Tier Kayu & Max Date Today
+
+### Milestone 9A — Dexie v4, Card Service, Backup v4 & Max Date Guard
+- [ ] Upgrade skema `src/db/dexie.ts` ke `version(4)` (tabel `cards` + indeks `cardId` pada `transactions`).
+- [ ] Implementasi `assertNotFutureDate` pada `src/services/finance.service.ts` untuk `INCOME`, `EXPENSE`, dan `TRANSFER`.
+- [ ] Buat `src/services/card.service.ts` (`getTierProgress` dengan ambang `0 → 20 Jt → 100 Jt → 1 Miliar`, `ensureDefaultCard`, `createDigitalCard`, `toggleFreezeCard`, `updateCardMonthlyLimit`, `requestPhysicalCardSimulation`).
+- [ ] Upgrade `src/services/backup.service.ts` ke `schemaVersion: 4` (tetap *backward-compatible* v1/v2/v3).
+- [ ] Tambahkan unit test `src/services/__tests__/card.test.ts` & uji `Max Today` guard (`bun test`).
+
+### Milestone 9B — Fix Input Tanggal UI (`Max Today` + 1 Ikon) & Komponen Visual Kartu Kayu
+- [ ] Pasang `max={todayKey}` pada `<input type="date">` di `TransactionFormSheet.tsx` dan `TransferFlowSheet.tsx` serta rapikan CSS agar hanya tampil **1 ikon kalender** bersih.
+- [ ] Bangun `src/components/cards/ArthaCardVisual.tsx` (rasio `1.586/1`, 4 tekstur kayu CSS `MAPLE`, `TEAK`, `WALNUT`, `EBONY`, chip EMV perak/emas, NFC wave, emblem ARTHA, nama dari `UserProfile.fullName`, mode detail terbuka/masker, dan overlay `FROZEN`).
+
+### Milestone 9C — 4 Layar Modul `/kartu/`, Integrasi SubNav Tabungan & Verifikasi E2E
+- [ ] Bangun `src/components/views/KartuView.tsx` yang mencakup 4 layar/mode:
+  1. **Kartu Saya**: Carousel kartu aktif + 4 aksi cepat (*Detail*, *Limit*, *Bekukan*, *Cetak Fisik*) + daftar *Kartu Aktif*.
+  2. **Tingkatan ARTHA**: Banner *Tier Saat Ini* + progress bar menuju tier berikutnya + daftar status 4 tier.
+  3. **Buat Kartu Baru**: *Live card preview* + pemilih 4 bahan kayu (dengan gembok tier) + input nama, limit bulanan, & sumber dana (`pockets`).
+  4. **Pratinjau / Simulasi Kartu Fisik**: Visual kartu miring + status simulasi lokal PWA + unduh gambar kartu PNG.
+- [ ] Tambahkan route statis `src/app/kartu/page.tsx`, integrasikan di `AppShell.tsx`, Sub-Navigasi 3-tab pilar `Tabungan` (`Kantong Tabungan · Dompet & E-Wallet · Kartu Saya`), dan pintasan di `HomeView.tsx`.
+- [ ] Jalankan `bun test`, `bun run build`, verifikasi Playwright `375×812` (`0 console errors`) + tangkap bukti screenshot (`SS`).

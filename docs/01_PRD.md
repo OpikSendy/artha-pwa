@@ -53,3 +53,30 @@
 | **3. Laporan (`/laporan/`, `/bulanan/`, `/anggaran/`, `/tagihan/`, `/riwayat/`)** | **Sub-Navigasi 5 Modul** + **Form Tagihan Fokus** + **Net Worth & Arus Kas Jujur** | Pengguna dapat berpindah antar `Ringkasan`, `Bulanan`, `Anggaran`, `Tagihan`, dan `Riwayat` langsung dari bar pill di atas. Form `+ Catat Utang/Piutang` tampil fokus tanpa tab transaksi lain. |
 | **4. Akun (`/pengaturan/`)** | **Profil, Siklus, Keamanan & Backup** | Manajemen profil, siklus bulanan (`Tgl 1 / 25 / 28`), target sisa bulanan, PIN 6 Digit, kode pemulihan, `Kunci Aplikasi`, serta Backup/Restore `.json` & `.csv` tetap konsisten dan bebas error. |
 | **Center FAB (`+`)** | **Multi-Mode Quick Entry** | Menjadi satu-satunya pintu masuk yang menampilkan 4 tab lengkap (`Pengeluaran \| Pemasukan \| Transfer \| Utang`). |
+
+
+---
+
+## Pembaruan v1.4.0 — Koleksi Kartu Digital, Sistem Tier ARTHA & Validasi Tanggal (`Max Today`)
+
+### 1. Validasi Tanggal Transaksi (`Max Today`)
+- **Batas Maksimal Hari Ini (`today`):** Input tanggal pada **Catat Transaksi** (`Pengeluaran` & `Pemasukan`) serta **Transfer Antar Kantong** tidak mengizinkan pemilihan tanggal masa depan (`> hari ini`).
+- **Tampilan Ikon Tunggal:** Input tanggal hanya menampilkan **1 ikon kalender** yang rapi (tanpa duplikasi ikon bawaan browser).
+- **Pengecualian Jatuh Tempo:** Form **Utang/Piutang** (`dueDate`) tetap mengizinkan tanggal masa depan.
+
+### 2. Sistem 4 Tier Kartu Kayu & Logam Mulia
+Tingkatan pengguna dihitung otomatis secara *real-time* dari **Total Kekayaan / Saldo Aset (`totalLiquid + totalSavings`)**:
+
+| Tier | Nama & Material | Ambang Total Aset Minimal | Hak & Status |
+| :--- | :--- | :--- | :--- |
+| **Tier 1** | **Classic (`Maple`)** | `≥ Rp 0` | Terbuka otomatis sejak pendaftaran |
+| **Tier 2** | **Gold (`Teak`)** | `≥ Rp 20.000.000` | Terbuka otomatis saat total saldo mencapai Rp 20 Juta |
+| **Tier 3** | **Platinum (`Walnut`)** | `≥ Rp 100.000.000` | Terbuka otomatis saat total saldo mencapai Rp 100 Juta |
+| **Tier 4** | **Priority Black (`Ebony`)** | `≥ Rp 1.000.000.000` | Terbuka otomatis saat total saldo mencapai Rp 1 Miliar |
+
+### 3. Kebutuhan Fungsional Modul Kartu (`/kartu/`)
+- **Integrasi Navigasi:** Diakses melalui Sub-Navigasi pilar **Tabungan** (`Kantong Tabungan · Dompet & E-Wallet · Kartu Saya`) serta pintasan dari **Beranda**, menjaga 4 tab utama Bottom Navigation tetap utuh.
+- **Layar 1 (`Kartu Saya`):** Carousel kartu aktif, 4 aksi cepat (**Detail**, **Limit**, **Bekukan**, **Cetak Fisik**), serta daftar kartu aktif dengan indikator saldo sumber dana & batas bulanan.
+- **Layar 2 (`Tingkatan ARTHA`):** Banner tier aktif + progress bar menuju tier berikutnya + daftar status 4 tier (*Terbuka*, *Aktif · Tier Kamu*, *Terkunci*).
+- **Layar 3 (`Buat Kartu Baru`):** *Live preview* kartu saat memilih bahan kayu (`Maple`, `Teak`, `Walnut`, `Ebony`), validasi gembok tier, nama kartu, limit bulanan opsional, dan pemilihan sumber dana (`pockets`). Nama pada kartu otomatis mengambil `UserProfile.fullName`.
+- **Layar 4 (`Pratinjau / Simulasi Kartu Fisik`):** Pratinjau kartu fisik berlabel material + simulasi status lokal di perangkat (dinyatakan transparan sebagai simulasi konsep PWA offline + opsi unduh gambar kartu PNG).

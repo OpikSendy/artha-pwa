@@ -263,3 +263,72 @@ Versi 1.3.1 membereskan dua gesekan utama dari pengujian langsung di produksi (`
 
 ### C. Sub-Navigasi Cepat di Tab `Laporan`
 - Seluruh halaman di bawah pilar `Laporan` (`/laporan/`, `/bulanan/`, `/anggaran/`, `/tagihan/`, `/riwayat/`) menampilkan bar pill horizontal seragam (`Ringkasan · Bulanan · Anggaran · Tagihan · Riwayat`) dengan padding anti-terpotong (`-mx-4 px-4 py-2`) agar pengguna bisa berpindah modul pelaporan langsung tanpa kembali ke Beranda.
+
+---
+
+## 9. Hukum Desain & Spesifikasi Presisi v1.4.0 (Koleksi Kartu Digital, Sistem Tier Kayu & Max Date Today)
+
+Versi **1.4.0** menambahkan modul **Kartu Digital & Tingkatan ARTHA** (mengacu pada `public/Kartu di aplikasi.jpeg` dan `public/Koleksi Kartu digital.jpeg`) serta pengetatan validasi tanggal transaksi (`max = today`).
+
+---
+
+### A. Aturan Input Tanggal Transaksi (`Max Today` & Single Calendar Icon)
+1. **Validasi Batas Maksimal Hari Ini (`max={todayKey}`):**
+   - Pada **Catat Transaksi** (`TransactionFormSheet`: mode `EXPENSE` & `INCOME`) dan **Transfer Antar Kantong** (`TransferFlowSheet`), elemen `<input type="date">` wajib dikunci dengan atribut `max={toDateKey(new Date())}`.
+   - Tanggal masa depan (besok dan seterusnya) diblokir baik di UI date-picker maupun di lapisan service (`finance.service.ts`), agar arus kas historis & bulan aktif selalu faktual.
+   - Pengecualian eksplisit: **Utang/Piutang** (`DebtFormSheet`) pada field `Jatuh Tempo` (`dueDate`) tetap memperbolehkan tanggal masa depan.
+2. **Perapihan Ikon Kalender Tunggal:**
+   - Menghilangkan penumpukan dua ikon kalender (ikon custom `<Calendar />` + ikon picker bawaan WebKit/Chromium) pada `<input type="date">` dengan menyembunyikan indikator bawaan (`::-webkit-calendar-picker-indicator { opacity: 0; position: absolute; inset: 0; width: 100%; cursor: pointer; }`) atau merapikan posisi ikon sehingga seluruh area kanan input tetap bisa diketuk untuk membuka kalender iOS/Chrome dengan hanya **1 ikon kalender visual** yang tajam.
+
+---
+
+### B. Sistem Material & Token 4 Tier Kartu (`Koleksi Kartu digital.jpeg`)
+Setiap kartu virtual mengikuti rasio standar **ISO/IEC 7810 ID-1 (`aspect-[1.586/1]`)**, sudut `rounded-2xl` (`16px`), tekstur serat kayu halus (*CSS linear/repeating-linear wood grain* tanpa aset gambar berat), bingkai metalik (`1px–1.5px` bevel), chip EMV bergaya metalik, ikon *contactless* NFC, emblem `ARTHA`, nomor kartu termasker (`4520 •••• •••• <last4>`), nama pemegang kartu dari `UserProfile.fullName` (huruf kapital, **dilarang keras** memakai nama dummy seperti *Budi Santoso*), serta label `DEBIT` / `CREDIT`.
+
+| Tier | Material Kayu | Syarat Total Aset (`Net Worth`) | Token Permukaan & Bingkai | Chip EMV & Teks |
+| :--- | :--- | :--- | :--- | :--- |
+| **Tier 1 · Classic** | **Maple** (Kayu terang) | `≥ Rp 0` (Terbuka otomatis) | Gradasi `#E8D6BC → #D8BE9A → #C9AA82`, border `#B9A07D` | Chip perak `#D6D4CF`, teks `#3B2618` |
+| **Tier 2 · Gold** | **Teak** (Kayu jati hangat) | `≥ Rp 20.000.000` (20 Juta) | Gradasi `#B9844A → #94622F → #7A4B20`, border `#D9B263` | Chip emas `#E6C682`, teks `#FFF7E6` |
+| **Tier 3 · Platinum** | **Walnut** (Kayu walnut gelap) | `≥ Rp 100.000.000` (100 Juta) | Gradasi `#4E3220 → #362114 → #24150C`, border `#C9A25D` | Chip emas `#E6C682`, teks `#F5E2B8` |
+| **Tier 4 · Priority Black** | **Ebony** (Kayu hitam mewah) | `≥ Rp 1.000.000.000` (1 Miliar) | Gradasi `#23201E → #151312 → #0B0A0A`, border `#D9B263` | Chip emas `#E6C682`, teks `#F3DFA8` |
+
+---
+
+### C. Arsitektur 4 Layar Modul Kartu (`/kartu/`)
+Akses modul Kartu diintegrasikan melalui **Sub-Navigasi pilar Tabungan** (`Kantong Tabungan` · `Dompet & E-Wallet` · `Kartu Saya`) serta pintasan di **Beranda** (`/kartu/`), sehingga tidak merusak 4 tab utama Bottom Navigation.
+
+1. **Layar 1 — `Kartu Saya` (`/kartu/`):**
+   - **Header:** Judul `Kartu Saya` (tipografi editorial) + tombol pill `+ Tambah` (`data-testid="add-card-btn"`).
+   - **Carousel Kartu Interaktif:** Horizontal scroll-snap (`snap-x snap-mandatory`) dengan fokus kartu aktif di tengah + *peek* kartu tetangga di kiri/kanan + *dot pagination indicator*. Kartu berstatus `FROZEN` menampilkan lapisan buram halus + badge `Dibekukan`.
+   - **4 Tombol Aksi Cepat Bulat Emas (`48×48px`):**
+     - `Detail` (`Eye`): Toggle buka/tutup rincian nomor kartu virtual penuh, masa berlaku (`MM/YY`), dan sumber dana terhubung.
+     - `Limit` (`Sliders`): Membuka `BottomSheet` pengatur batas pemakaian bulanan (`monthlyLimit`) kartu aktif.
+     - `Bekukan` (`Lock`): Mengubah status kartu `ACTIVE ↔ FROZEN` secara atomik di Dexie.
+     - `Cetak Fisik` (`CreditCard`): Membuka Layar 4 (*Pratinjau / Simulasi Kartu Fisik*).
+   - **Daftar `Kartu Aktif (N)`:** Setiap baris menampilkan thumbnail kartu mini (`56×36px`), nama kartu (`Kartu Harian`, `Kartu Belanja`, `Kartu Tabungan`), saldo dompet/kantong tertaut, serta progres limit bulanan.
+
+2. **Layar 2 — `Tingkatan ARTHA` (Tab / Sub-View Tier):**
+   - **Hero Banner `Tier Saat Ini`:** Kartu Dark Walnut dengan ikon piala emas, nama tier aktif (mis. `PLATINUM`), dan *progress bar* emas menuju tier berikutnya (`Total Aset Saat Ini / Target Tier Berikutnya`).
+   - **Daftar 4 Tier:** Menampilkan `Classic (Maple)`, `Gold (Teak)`, `Platinum (Walnut)`, dan `Priority Black (Ebony)` lengkap dengan thumbnail kartu, syarat aset minimal, dan status pill dinamis (`Terbuka`, `Aktif · Tier Kamu`, atau `Terkunci`).
+
+3. **Layar 3 — `Buat Kartu Baru` (Sheet / View):**
+   - **Live Card Preview:** Kartu interaktif di bagian atas yang otomatis berubah warna kayu, chip, dan nama kartu secara *real-time* saat pengguna mengetik atau memilih bahan.
+   - **Pemilih Bahan Kayu (`Pilih Bahan Kayu (Tier)`):** 4 swatch lingkaran bahan (`Maple`, `Teak`, `Walnut`, `Ebony`, ukuran `≥ 44×44px`) dengan tanda centang aktif dan ikon gembok pada tier yang masih terkunci (tidak bisa dipilih sebelum memenuhi syarat aset).
+   - **Form Input:** `Nama Kartu`, `Limit Bulanan` (input nominal IDR opsional), `Sumber Dana` (`<ArthaSelect />` tertaut ke tabel `pockets`), serta tombol CTA Walnut+Gold **`Buat Kartu Digital`**.
+
+4. **Layar 4 — `Pratinjau / Pesan Kartu Fisik` (Simulasi PWA Offline):**
+   - Menampilkan kartu miring (`rotate(-4deg)` hover/tilt halus) dengan badge material (`Kayu Walnut · NFC Ready`).
+   - Kartu rincian putih `#FFFDF9`: `Nama di Kartu` (dari `UserProfile.fullName`), `Material`, `Biaya Cetak`, dan `Status Simulasi`.
+   - **Kejujuran PWA Offline (*Harus Realistis*):** Karena ARTHA adalah PWA offline pribadi tanpa integrasi bank penerbit/kurir ekspedisi, layar ini wajib menampilkan keterangan eksplisit bahwa fitur ini adalah **Simulasi Konsep & Ekspor Kartu Digital** (menyimpan status simulasi `REQUESTED` di Dexie + opsi simpan gambar kartu PNG ke perangkat).
+
+---
+
+### D. Matriks `data-testid` Tambahan (v1.4.0)
+
+| Komponen / Layar | Elemen HTML5 | `data-testid` Wajib |
+| :--- | :--- | :--- |
+| Modul Kartu Saya | `<section>` / `<article>` | `kartu-view`, `add-card-btn`, `card-carousel`, `card-action-detail`, `card-action-limit`, `card-action-freeze`, `card-action-physical`, `active-cards-list` |
+| Sub-Navigasi Tier & Tabungan | `<nav>` / `<button>` | `tabungan-subnav-kartu`, `kartu-tab-saya`, `kartu-tab-tier`, `tier-progress-banner` |
+| Buat Kartu Baru | `<form>` | `create-card-sheet`, `card-material-maple`, `card-material-teak`, `card-material-walnut`, `card-material-ebony`, `create-card-submit-btn` |
+| Simulasi Kartu Fisik | `<section>` | `physical-card-preview`, `physical-card-confirm-btn` |
+| Input Tanggal Transaksi | `<input type="date">` | `tx-date-input` (`max === todayKey`) |

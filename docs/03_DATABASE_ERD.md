@@ -1,6 +1,6 @@
-# 03 — Database ERD & Local Storage Schema: ARTHA (v1.2 / Dexie v3)
+# 03 — Database ERD & Local Storage Schema: ARTHA (v1.4.0 / Dexie v4)
 
-ARTHA v1.2 meningkatkan skema IndexedDB menjadi **Dexie `version(3)`** dengan menambahkan tabel `profiles` untuk menyimpan akun lokal, hash kata sandi/PIN, serta preferensi siklus gajian.
+ARTHA v1.4.0 meningkatkan skema IndexedDB menjadi **Dexie `version(4)`** dengan menambahkan tabel `cards` (koleksi kartu digital bertingkat kayu yang tertaut ke `pockets`) serta kolom opsional `cardId` pada `transactions`.
 
 ---
 
@@ -43,6 +43,7 @@ erDiagram
         string pocketId FK "Dompet / Kantong"
         string targetPocketId FK "Tujuan transfer"
         string debtId FK "Referensi utang"
+        string cardId FK "Referensi kartu digital (nullable)"
         string occurredAt "ISO 8601"
         string yearMonth "YYYY-MM"
         string createdAt "ISO 8601"
@@ -72,6 +73,24 @@ erDiagram
         string key PK "lastBackupAt, sessionUnlocked, onboardingSeen"
         string value "String value"
     }
+
+    CARDS {
+        string id PK "UUID v4"
+        string name "Nama kartu (mis. Kartu Harian)"
+        string tier "MAPLE | TEAK | WALNUT | EBONY"
+        string networkLabel "DEBIT | CREDIT"
+        string last4 "4 digit akhir virtual"
+        string expiryThru "MM/YY"
+        string pocketId FK "Sumber dana (pockets.id)"
+        number monthlyLimit "Limit bulanan IDR (nullable)"
+        string status "ACTIVE | FROZEN"
+        string physicalSimulationStatus "NONE | REQUESTED"
+        number sortOrder "Urutan kartu"
+        string createdAt "ISO 8601"
+    }
+
+    POCKETS ||--o{ CARDS : "mendanai"
+    CARDS ||--o{ TRANSACTIONS : "digunakan pada"
 ```
 
 ---
@@ -103,5 +122,34 @@ this.version(3).stores({
   budgets: "id, category, yearMonth, [category+yearMonth]",
   profiles: "id, email",
   settings: "key",
+});
+
+// Upgrade v1.4.0 — Dexie v4:
+export type CardTier = "MAPLE" | "TEAK" | "WALNUT" | "EBONY";
+export type CardStatus = "ACTIVE" | "FROZEN";
+
+export interface DigitalCard {
+  id: string;
+  name: string;
+  tier: CardTier;
+  networkLabel: "DEBIT" | "CREDIT";
+  last4: string;
+  expiryThru: string;
+  pocketId: string;
+  monthlyLimit: number | null;
+  status: CardStatus;
+  physicalSimulationStatus: "NONE" | "REQUESTED";
+  sortOrder: number;
+  createdAt: string;
+}
+
+this.version(4).stores({
+  pockets: "id, kind, sortOrder, isDefault",
+  transactions: "id, type, pocketId, targetPocketId, debtId, cardId, yearMonth, occurredAt",
+  debts: "id, kind, status, dueDate",
+  budgets: "id, category, yearMonth, [category+yearMonth]",
+  profiles: "id, email",
+  settings: "key",
+  cards: "id, pocketId, tier, status, sortOrder",
 });
 ```

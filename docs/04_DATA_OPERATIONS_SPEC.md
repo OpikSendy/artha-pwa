@@ -78,3 +78,46 @@ Pada sheet fokus **`Top Up <Nama Dompet>`**, pengguna memilih satu dari dua sumb
 
 ### Aturan Zero-Negative Balance (Berlaku Mutlak)
 Seluruh operasi `EXPENSE`, `TRANSFER` (`Isi Tabungan` / `Tarik` / `Pindah Dompet`), dan `DEBT_PAYMENT` wajib memvalidasi `sourcePocket.balance >= amount` di dalam transaksi atomik Dexie.
+
+
+---
+
+## Pembaruan v1.4.0 — Kontrak Operasi Kartu Digital (`card.service.ts`), Date Guard & Backup v4
+
+### 1. Aturan Ambang Tier (`CARD_TIER_THRESHOLDS`)
+Dihitung dari `totalAssets = totalLiquid + totalSavings` (seluruh saldo tabel `pockets`):
+- `MAPLE` (*Classic*): `minAssets = 0`
+- `TEAK` (*Gold*): `minAssets = 20_000_000` (Rp 20 Juta)
+- `WALNUT` (*Platinum*): `minAssets = 100_000_000` (Rp 100 Juta)
+- `EBONY` (*Priority Black*): `minAssets = 1_000_000_000` (Rp 1 Miliar)
+
+```typescript
+export interface TierProgressSummary {
+  currentTier: CardTier;
+  totalAssets: number;
+  nextTier: CardTier | null;
+  nextThreshold: number | null;
+  progressPercent: number; // 0..100 menuju nextThreshold (100 jika sudah EBONY)
+  unlockedTiers: CardTier[];
+}
+```
+
+### 2. Operasi CRUD & Kontrol Kartu (`card.service.ts`)
+- **`ensureDefaultCard()`**: Idempotent seeder — jika pengguna belum memiliki kartu di tabel `cards`, otomatis membuat 1 kartu awal `Kartu Harian` (`MAPLE`) yang tertaut ke `Rekening Utama`.
+- **`createDigitalCard(input)`**:
+  - Memvalidasi `input.name.trim().length > 0`, `pocketId` valid di tabel `pockets`, serta memastikan `input.tier` termasuk dalam `unlockedTiers` pengguna saat ini (throw error jika memilih tier yang masih terkunci).
+  - Menghasilkan `last4` 4 digit deterministik/acak dan `expiryThru` (+5 tahun, format `MM/YY`).
+- **`toggleFreezeCard(cardId)`**: Mengubah `status` antara `"ACTIVE"` dan `"FROZEN"` secara atomik. Jika transaksi pengeluaran menggunakan `cardId` yang berstatus `"FROZEN"`, transaksi wajib ditolak.
+- **`updateCardMonthlyLimit(cardId, limitAmount | null)`**: Memvalidasi `limitAmount === null || limitAmount > 0` dan memperbarui batas pemakaian bulanan kartu.
+- **`requestPhysicalCardSimulation(cardId)`**: Mengubah `physicalSimulationStatus` menjadi `"REQUESTED"` sebagai catatan simulasi lokal di PWA.
+
+### 3. Validasi Tanggal Transaksi (`assertNotFutureDate`)
+- Dipanggil di dalam `recordTransaction` dan `updateTransaction` (untuk `INCOME`, `EXPENSE`, dan `TRANSFER`):
+  - `toDateKey(occurredAt) <= toDateKey(new Date())`.
+  - Jika melanggar, lempar error `"Tanggal transaksi tidak boleh melebihi hari ini."` sebelum mutasi IndexedDB.
+- `monthlyLimit` Guard (opsional saat `cardId` dipilih pada `EXPENSE`):
+  - Jika kartu memiliki `monthlyLimit` dan `spentThisMonth + amount > monthlyLimit`, tolak transaksi dengan pesan batas bulanan kartu terlampaui.
+
+### 4. Kontrak Backup `schemaVersion: 4` (`backup.service.ts`)
+- Payload ekspor `.json` menggunakan `schemaVersion: 4` dan menyertakan `cards: DigitalCard[]`.
+- `restoreBackupJson` menerima payload `schemaVersion: 1 | 2 | 3 | 4`; untuk versi `< 4`, tabel `cards` dikosongkan lalu diinisialisasi aman lewat `ensureDefaultCard()`.

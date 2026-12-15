@@ -69,3 +69,24 @@ Fungsi `getMonthlySummaries(year)` pada `finance.service.ts` melacak `openingBal
 - `remaining = availableFunds - expense`
 - Bulan tetap muncul pada daftar kartu bulanan apabila `openingBalance > 0 || income > 0 || expense > 0`.
 - Pada laporan `Savings Rate`, rasio tetap dihitung jujur terhadap `income` murni (atau diberi label `Saldo Awal` secara eksplisit jika `income === 0`) agar tidak menipu pengguna.
+
+
+---
+
+## Pembaruan Arsitektur v1.4.0 — Modul Kartu Digital (`Dexie v4`) & Date Guard
+
+### 1. Migrasi Non-Destruktif `Dexie version(4)`
+- Menambahkan tabel `cards` (`id, pocketId, tier, status, sortOrder`) tanpa menyentuh atau menghapus data pada 6 tabel `version(3)`.
+- Kartu dapat ditautkan ke `pockets.id` (`WALLET` maupun `SAVINGS`), sehingga saldo yang ditampilkan pada kartu selalu sinkron 100% dengan saldo `Pocket` sumber dananya (tanpa duplikasi state saldo).
+- Opsional `cardId` pada `Transaction` memungkinkan pelacakan pemakaian bulanan spesifik kartu terhadap `monthlyLimit` serta pemblokiran transaksi apabila kartu berstatus `FROZEN`.
+
+### 2. Procedural CSS Wood-Grain & Zero Heavy Assets
+- Tekstur 4 material kartu (`MAPLE`, `TEAK`, `WALNUT`, `EBONY`) dirender menggunakan kombinasi CSS multi-layer gradient + subtle SVG noise/wood-grain ringan, sehingga ukuran bundle tetap sangat kecil dan 100% siap offline di Service Worker iPhone X.
+
+### 3. Validasi Tanggal Masa Depan (`assertNotFutureDate`) & WebKit Date Input
+- `finance.service.ts` memvalidasi `toDateKey(occurredAt) <= toDateKey(new Date())` pada `recordTransaction` dan `updateTransaction` untuk tipe `INCOME`, `EXPENSE`, dan `TRANSFER`.
+- Pada `globals.css`, pseudo-element `input[type="date"]::-webkit-calendar-picker-indicator` dibuat transparan penuh di atas tombol kanan input agar hanya 1 ikon kalender custom yang tampil namun klik date-picker native iOS Safari & Chrome tetap berfungsi mulus.
+
+### 4. Kompatibilitas Backup `schemaVersion: 4`
+- `backup.service.ts` ditingkatkan ke `schemaVersion: 4` dengan menyertakan array `cards: DigitalCard[]`.
+- Proses `restoreBackupJson` tetap *backward-compatible* penuh terhadap file cadangan `schemaVersion: 1`, `2`, dan `3` (mengisi `cards: []` jika tidak ada di file lama).
