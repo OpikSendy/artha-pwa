@@ -89,9 +89,9 @@ Dokumen ini menjadi panduan eksekusi bertahap (*milestone-by-milestone*) untuk m
 - [x] Integrasikan Auth Gate di `AppShell.tsx` (menyembunyikan Bottom Dock & Center FAB saat di Splash/Onboarding/Login/Daftar).
 
 ### 7C — Halaman Masuk (`Selamat Datang`), PIN 6 Digit, Google GIS & Wizard Daftar 3 Langkah
-- [ ] Bangun `LoginView.tsx` (Email/Kata Sandi, `Lupa Kata Sandi?`, **Masuk dengan Google** via `NEXT_PUBLIC_GOOGLE_CLIENT_ID` saat online, dan **Pulihkan dari Cadangan (.json)** saat offline).
-- [ ] Bangun `PinUnlockView.tsx` (keypad numerik 6 digit taktil untuk akses cepat offline).
-- [ ] Bangun `RegisterWizardView.tsx` (Langkah 1: Data Diri, Langkah 2: Kekuatan Sandi + Toggle PIN 6 Digit, Langkah 3: Saldo Awal Bulan Ini, Siklus Tgl `1`/`25`/`28`, & Target Sisa Bulanan).
+- [x] Bangun `LoginView.tsx` (Email/Kata Sandi, `Lupa Kata Sandi?`, **Masuk dengan Google** via `NEXT_PUBLIC_GOOGLE_CLIENT_ID` saat online, dan **Pulihkan dari Cadangan (.json)** saat offline).
+- [x] Bangun `PinUnlockView.tsx` (keypad numerik 6 digit taktil untuk akses cepat offline).
+- [x] Bangun `RegisterWizardView.tsx` (Langkah 1: Data Diri, Langkah 2: Kekuatan Sandi + Toggle PIN 6 Digit, Langkah 3: Saldo Awal Bulan Ini, Siklus Tgl `1`/`25`/`28`, & Target Sisa Bulanan).
 
 ### 7D — Integrasi Profil di Beranda/Akun & Verifikasi End-to-End v1.2
 - [ ] Tampilkan sapaan nama pengguna di Beranda & Kartu Profil + Edit Siklus/Target + tombol `Kunci Aplikasi` di tab `Akun` (`/pengaturan/`).

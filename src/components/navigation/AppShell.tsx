@@ -27,6 +27,7 @@ import { LaporanView } from "@/components/views/LaporanView";
 import { SplashScreen } from "@/components/auth/SplashScreen";
 import { OnboardingView } from "@/components/auth/OnboardingView";
 import { LoginView } from "@/components/auth/LoginView";
+import { PinUnlockView } from "@/components/auth/PinUnlockView";
 import { RegisterWizardView } from "@/components/auth/RegisterWizardView";
 
 export function openArthaSheet(mode: Exclude<SheetMode, null>) {
@@ -47,7 +48,7 @@ export function refreshArthaAuth() {
   window.dispatchEvent(new CustomEvent("artha:auth-changed"));
 }
 
-type GateStage = "splash" | "onboarding" | "login" | "register" | "app";
+type GateStage = "splash" | "onboarding" | "login" | "pin" | "register" | "app";
 
 export function AppShell({ children }: { children: ReactNode }) {
   const initialPathname = usePathname();
@@ -70,15 +71,15 @@ export function AppShell({ children }: { children: ReactNode }) {
 
     if (isBoot) {
       const elapsed = Date.now() - startMs;
-      if (elapsed < 550) {
-        await new Promise((r) => setTimeout(r, 550 - elapsed));
+      if (elapsed < 900) {
+        await new Promise((r) => setTimeout(r, 900 - elapsed));
       }
     }
 
     if (!state.profile) {
       setGateStage(state.onboardingSeen ? "login" : "onboarding");
     } else if (!state.sessionUnlocked) {
-      setGateStage("login");
+      setGateStage(state.profile.pinHash ? "pin" : "login");
     } else {
       setGateStage("app");
     }
@@ -179,6 +180,12 @@ export function AppShell({ children }: { children: ReactNode }) {
         <OnboardingView
           onRegister={() => setGateStage("register")}
           onLogin={() => setGateStage("login")}
+        />
+      ) : gateStage === "pin" && profile ? (
+        <PinUnlockView
+          fullName={profile.fullName}
+          onSuccess={() => evaluateAuthGate(false)}
+          onSwitchToPassword={() => setGateStage("login")}
         />
       ) : gateStage === "login" ? (
         <LoginView
