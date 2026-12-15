@@ -2,212 +2,247 @@
 
 import { useEffect, useState, type ReactNode } from "react";
 import { usePathname } from "next/navigation";
-import {
-  Home,
-  Wallet,
-  Plus,
-  BarChart3,
-  User,
-  ArrowUpRight,
-  ArrowDownLeft,
-  ArrowLeftRight,
-  Clock,
-} from "lucide-react";
+import { QueryClientProvider } from "@tanstack/react-query";
+import { Home, Wallet, Plus, BarChart3, User } from "lucide-react";
 import { ensureInitialSeed } from "@/db/seed";
-import { BottomSheet } from "@/components/ui/BottomSheet";
-import { TransactionFormSheet } from "@/components/transactions/TransactionFormSheet";
+import type { Transaction } from "@/db/dexie";
+import { invalidateArthaQueries, queryClient } from "@/lib/query";
+import { navigateArtha, normalizeArthaPath } from "@/lib/navigation";
+import {
+  TransactionFormSheet,
+  type SheetMode,
+} from "@/components/transactions/TransactionFormSheet";
+import { TransferFlowSheet } from "@/components/transactions/TransferFlowSheet";
 import { DebtFormSheet } from "@/components/transactions/DebtFormSheet";
+import { HomeView } from "@/components/views/HomeView";
+import { BulananView } from "@/components/views/BulananView";
+import { KantongView } from "@/components/views/KantongView";
+import { DompetView } from "@/components/views/DompetView";
+import { RiwayatView } from "@/components/views/RiwayatView";
+import { PengaturanView } from "@/components/views/PengaturanView";
+import { AnggaranView } from "@/components/views/AnggaranView";
+import { TagihanView } from "@/components/views/TagihanView";
+import { LaporanView } from "@/components/views/LaporanView";
 
-export type ActiveSheet =
-  | null
-  | "menu"
-  | "EXPENSE"
-  | "INCOME"
-  | "TRANSFER"
-  | "DEBT";
+export function openArthaSheet(mode: Exclude<SheetMode, null>) {
+  window.dispatchEvent(new CustomEvent("artha:open-sheet", { detail: { mode } }));
+}
 
-export function openArthaSheet(sheet: Exclude<ActiveSheet, null>) {
-  window.dispatchEvent(new CustomEvent("artha:open-sheet", { detail: sheet }));
+export function openArthaEditTx(tx: Transaction) {
+  window.dispatchEvent(new CustomEvent("artha:open-sheet", { detail: { editTx: tx } }));
+}
+
+export function openArthaTransferTo(targetId: string) {
+  window.dispatchEvent(
+    new CustomEvent("artha:open-sheet", { detail: { mode: "TRANSFER", targetId } })
+  );
 }
 
 export function AppShell({ children }: { children: ReactNode }) {
-  const pathname = usePathname();
-  const [activeSheet, setActiveSheet] = useState<ActiveSheet>(null);
+  const initialPathname = usePathname();
+  const [currentRoute, setCurrentRoute] = useState(() =>
+    normalizeArthaPath(initialPathname || "/")
+  );
+  const [riwayatFilter, setRiwayatFilter] = useState<string | undefined>(undefined);
+  const [activeSheet, setActiveSheet] = useState<SheetMode>(null);
+  const [editingTx, setEditingTx] = useState<Transaction | null>(null);
+  const [transferTargetId, setTransferTargetId] = useState<string | null>(null);
 
   useEffect(() => {
-    ensureInitialSeed().catch(() => undefined);
+    ensureInitialSeed()
+      .then(() => invalidateArthaQueries())
+      .catch(() => undefined);
 
-    const handleOpen = (e: Event) => {
-      const custom = e as CustomEvent<ActiveSheet>;
-      if (custom.detail) setActiveSheet(custom.detail);
+    const syncFromLocation = () => {
+      setCurrentRoute(normalizeArthaPath(window.location.pathname));
+      const params = new URLSearchParams(window.location.search);
+      setRiwayatFilter(params.get("filter") ?? undefined);
     };
-    window.addEventListener("artha:open-sheet", handleOpen);
-    return () => window.removeEventListener("artha:open-sheet", handleOpen);
+
+    const handleNavigate = (e: Event) => {
+      const custom = e as CustomEvent<string>;
+      const path = custom.detail || "/";
+      setCurrentRoute(normalizeArthaPath(path));
+      const queryPart = path.split("?")[1] ?? "";
+      const params = new URLSearchParams(queryPart);
+      setRiwayatFilter(params.get("filter") ?? undefined);
+    };
+
+    const handleOpenSheet = (e: Event) => {
+      const custom = e as CustomEvent<{
+        mode?: Exclude<SheetMode, null>;
+        editTx?: Transaction;
+        targetId?: string;
+      }>;
+      const detail = custom.detail;
+      if (detail?.editTx) {
+        setEditingTx(detail.editTx);
+        setTransferTargetId(null);
+        setActiveSheet(detail.editTx.type === "INCOME" ? "INCOME" : "EXPENSE");
+      } else if (detail?.mode) {
+        setEditingTx(null);
+        setTransferTargetId(detail.targetId ?? null);
+        setActiveSheet(detail.mode);
+      }
+    };
+
+    syncFromLocation();
+    window.addEventListener("popstate", syncFromLocation);
+    window.addEventListener("artha:navigate", handleNavigate);
+    window.addEventListener("artha:open-sheet", handleOpenSheet);
+
+    return () => {
+      window.removeEventListener("popstate", syncFromLocation);
+      window.removeEventListener("artha:navigate", handleNavigate);
+      window.removeEventListener("artha:open-sheet", handleOpenSheet);
+    };
   }, []);
 
   const isSheetOpen = activeSheet !== null;
-  const normalizedPath =
-    pathname.endsWith("/") && pathname.length > 1 ? pathname.slice(0, -1) : pathname;
-
-  const isGroupActive = (routes: string[]) => routes.includes(normalizedPath);
+  const isGroupActive = (routes: string[]) => routes.includes(currentRoute);
 
   const navClass = (active: boolean) =>
     `flex min-h-11 flex-col items-center justify-center gap-1 transition-colors ${
       active ? "text-[#8C6223] font-semibold" : "text-[#75685C] font-medium"
     }`;
 
+  function renderView() {
+    switch (currentRoute) {
+      case "/bulanan":
+        return <BulananView />;
+      case "/kantong":
+        return <KantongView />;
+      case "/dompet":
+        return <DompetView />;
+      case "/anggaran":
+        return <AnggaranView />;
+      case "/tagihan":
+        return <TagihanView />;
+      case "/laporan":
+        return <LaporanView />;
+      case "/riwayat":
+        return <RiwayatView initialFilter={riwayatFilter} />;
+      case "/pengaturan":
+        return <PengaturanView />;
+      case "/":
+      default:
+        return <HomeView />;
+    }
+  }
+
   return (
-    <div className="mx-auto flex min-h-dvh max-w-[430px] flex-col">
-      <main className="safe-top flex-1 px-4 pb-28">{children}</main>
+    <QueryClientProvider client={queryClient}>
+      <div className="mx-auto flex min-h-dvh max-w-[430px] flex-col">
+        <main className="safe-top flex-1 px-4 pb-28">
+          {renderView()}
+          <div className="sr-only">{children}</div>
+        </main>
 
-      <nav
-        aria-label="Navigasi utama"
-        data-testid="bottom-nav"
-        className="safe-bottom fixed inset-x-0 bottom-0 z-30 mx-auto max-w-[430px] border-t border-[#E2D7C5] bg-[#FFFDF9]/95 backdrop-blur-sm shadow-[0_-4px_16px_rgba(31,25,21,0.05)]"
-      >
-        <div className="grid h-16 grid-cols-5 items-center px-2">
-          <a href="/" data-testid="nav-beranda" className={navClass(isGroupActive(["/"]))}>
-            <Home className="size-[18px]" strokeWidth={1.65} aria-hidden="true" />
-            <span className="text-[11px]">Beranda</span>
-          </a>
-
-          <a
-            href="/kantong/"
-            data-testid="nav-tabungan"
-            className={navClass(isGroupActive(["/kantong", "/dompet"]))}
-          >
-            <Wallet className="size-[18px]" strokeWidth={1.65} aria-hidden="true" />
-            <span className="text-[11px]">Tabungan</span>
-          </a>
-
-          <div className="flex items-center justify-center">
+        <nav
+          aria-label="Navigasi utama"
+          data-testid="bottom-nav"
+          className="safe-bottom fixed inset-x-0 bottom-0 z-30 mx-auto max-w-[430px] border-t border-[#E2D7C5] bg-[#FFFDF9]/95 backdrop-blur-sm shadow-[0_-4px_16px_rgba(31,25,21,0.05)]"
+        >
+          <div className="grid h-16 grid-cols-5 items-center px-2">
             <button
               type="button"
-              data-testid="center-fab-btn"
-              aria-label={isSheetOpen ? "Tutup menu catat cepat" : "Catat transaksi baru"}
-              aria-expanded={isSheetOpen}
-              onClick={() => setActiveSheet((prev) => (prev ? null : "menu"))}
-              className="center-fab -mt-7 flex size-14 items-center justify-center rounded-full text-[#E7C37A] ring-4 ring-[#FFFDF9] transition-transform duration-150 active:scale-95"
+              data-testid="nav-beranda"
+              onClick={() => navigateArtha("/")}
+              className={navClass(isGroupActive(["/"]))}
             >
-              <Plus
-                className={`size-6 transition-transform duration-200 ${
-                  isSheetOpen ? "rotate-45" : "rotate-0"
-                }`}
-                strokeWidth={2.2}
-                aria-hidden="true"
-              />
+              <Home className="size-[18px]" strokeWidth={1.65} aria-hidden="true" />
+              <span className="text-[11px]">Beranda</span>
+            </button>
+
+            <button
+              type="button"
+              data-testid="nav-tabungan"
+              onClick={() => navigateArtha("/kantong/")}
+              className={navClass(isGroupActive(["/kantong", "/dompet"]))}
+            >
+              <Wallet className="size-[18px]" strokeWidth={1.65} aria-hidden="true" />
+              <span className="text-[11px]">Tabungan</span>
+            </button>
+
+            <div className="flex items-center justify-center">
+              <button
+                type="button"
+                data-testid="center-fab-btn"
+                aria-label={isSheetOpen ? "Tutup catat transaksi" : "Catat transaksi baru"}
+                aria-expanded={isSheetOpen}
+                onClick={() => {
+                  setEditingTx(null);
+                  setTransferTargetId(null);
+                  setActiveSheet((prev) => (prev ? null : "EXPENSE"));
+                }}
+                className="center-fab -mt-7 flex size-14 items-center justify-center rounded-full text-[#E7C37A] ring-4 ring-[#FFFDF9] transition-transform duration-150 active:scale-95"
+              >
+                <Plus
+                  className={`size-6 transition-transform duration-200 ${
+                    isSheetOpen ? "rotate-45" : "rotate-0"
+                  }`}
+                  strokeWidth={2.2}
+                  aria-hidden="true"
+                />
+              </button>
+            </div>
+
+            <button
+              type="button"
+              data-testid="nav-laporan"
+              onClick={() => navigateArtha("/laporan/")}
+              className={navClass(
+                isGroupActive(["/laporan", "/riwayat", "/bulanan", "/anggaran", "/tagihan"])
+              )}
+            >
+              <BarChart3 className="size-[18px]" strokeWidth={1.65} aria-hidden="true" />
+              <span className="text-[11px]">Laporan</span>
+            </button>
+
+            <button
+              type="button"
+              data-testid="nav-akun"
+              onClick={() => navigateArtha("/pengaturan/")}
+              className={navClass(isGroupActive(["/pengaturan"]))}
+            >
+              <User className="size-[18px]" strokeWidth={1.65} aria-hidden="true" />
+              <span className="text-[11px]">Akun</span>
             </button>
           </div>
+        </nav>
 
-          <a
-            href="/laporan/"
-            data-testid="nav-laporan"
-            className={navClass(
-              isGroupActive(["/laporan", "/riwayat", "/bulanan", "/anggaran", "/tagihan"])
-            )}
-          >
-            <BarChart3 className="size-[18px]" strokeWidth={1.65} aria-hidden="true" />
-            <span className="text-[11px]">Laporan</span>
-          </a>
+        <TransactionFormSheet
+          mode={activeSheet === "EXPENSE" || activeSheet === "INCOME" ? activeSheet : null}
+          editingTx={editingTx}
+          onClose={() => {
+            setActiveSheet(null);
+            setEditingTx(null);
+          }}
+          onSwitchMode={(next) => {
+            setEditingTx(null);
+            setActiveSheet(next);
+          }}
+        />
 
-          <a
-            href="/pengaturan/"
-            data-testid="nav-akun"
-            className={navClass(isGroupActive(["/pengaturan"]))}
-          >
-            <User className="size-[18px]" strokeWidth={1.65} aria-hidden="true" />
-            <span className="text-[11px]">Akun</span>
-          </a>
-        </div>
-      </nav>
+        <TransferFlowSheet
+          open={activeSheet === "TRANSFER"}
+          initialTargetId={transferTargetId}
+          onClose={() => {
+            setActiveSheet(null);
+            setTransferTargetId(null);
+          }}
+          onSwitchMode={(next) => {
+            setTransferTargetId(null);
+            setActiveSheet(next);
+          }}
+        />
 
-      <BottomSheet
-        open={activeSheet === "menu"}
-        onClose={() => setActiveSheet(null)}
-        title="Catat Cepat"
-        subtitle="Pilih jenis pencatatan keuangan"
-        testId="quick-action-sheet"
-      >
-        <div className="grid grid-cols-2 gap-3">
-          <button
-            type="button"
-            data-testid="fab-action-expense"
-            onClick={() => setActiveSheet("EXPENSE")}
-            className="flex min-h-[82px] flex-col items-start justify-between rounded-2xl border border-[#E2D7C5] bg-[#F7F3EC] p-3.5 text-left transition-transform active:scale-[0.98]"
-          >
-            <span className="flex size-9 items-center justify-center rounded-xl bg-[#F8EAE8] text-[#9E3329]">
-              <ArrowUpRight className="size-[18px]" strokeWidth={1.75} aria-hidden="true" />
-            </span>
-            <div>
-              <p className="text-sm font-bold text-[#1F1915]">Pengeluaran</p>
-              <p className="text-[11px] font-medium text-[#574C43]">Belanja, makan, tagihan</p>
-            </div>
-          </button>
-
-          <button
-            type="button"
-            data-testid="fab-action-income"
-            onClick={() => setActiveSheet("INCOME")}
-            className="flex min-h-[82px] flex-col items-start justify-between rounded-2xl border border-[#E2D7C5] bg-[#F7F3EC] p-3.5 text-left transition-transform active:scale-[0.98]"
-          >
-            <span className="flex size-9 items-center justify-center rounded-xl bg-[#E6F2EB] text-[#1E6B43]">
-              <ArrowDownLeft className="size-[18px]" strokeWidth={1.75} aria-hidden="true" />
-            </span>
-            <div>
-              <p className="text-sm font-bold text-[#1F1915]">Pemasukan</p>
-              <p className="text-[11px] font-medium text-[#574C43]">Gaji, bonus, proyek</p>
-            </div>
-          </button>
-
-          <button
-            type="button"
-            data-testid="fab-action-transfer"
-            onClick={() => setActiveSheet("TRANSFER")}
-            className="flex min-h-[82px] flex-col items-start justify-between rounded-2xl border border-[#E2D7C5] bg-[#F7F3EC] p-3.5 text-left transition-transform active:scale-[0.98]"
-          >
-            <span className="flex size-9 items-center justify-center rounded-xl bg-[#EFE8DC] text-[#8C6223]">
-              <ArrowLeftRight className="size-[18px]" strokeWidth={1.75} aria-hidden="true" />
-            </span>
-            <div>
-              <p className="text-sm font-bold text-[#1F1915]">Pindah Kantong</p>
-              <p className="text-[11px] font-medium text-[#574C43]">Pisahkan ke tabungan</p>
-            </div>
-          </button>
-
-          <button
-            type="button"
-            data-testid="fab-action-debt"
-            onClick={() => setActiveSheet("DEBT")}
-            className="flex min-h-[82px] flex-col items-start justify-between rounded-2xl border border-[#E2D7C5] bg-[#F7F3EC] p-3.5 text-left transition-transform active:scale-[0.98]"
-          >
-            <span className="flex size-9 items-center justify-center rounded-xl bg-[#EFE8DC] text-[#574C43]">
-              <Clock className="size-[18px]" strokeWidth={1.75} aria-hidden="true" />
-            </span>
-            <div>
-              <p className="text-sm font-bold text-[#1F1915]">Utang / Piutang</p>
-              <p className="text-[11px] font-medium text-[#574C43]">Catat pinjaman & tempo</p>
-            </div>
-          </button>
-        </div>
-      </BottomSheet>
-
-      <TransactionFormSheet
-        mode={
-          activeSheet === "EXPENSE" ||
-          activeSheet === "INCOME" ||
-          activeSheet === "TRANSFER"
-            ? activeSheet
-            : null
-        }
-        onClose={() => setActiveSheet(null)}
-        onBack={() => setActiveSheet("menu")}
-      />
-
-      <DebtFormSheet
-        open={activeSheet === "DEBT"}
-        onClose={() => setActiveSheet(null)}
-        onBack={() => setActiveSheet("menu")}
-      />
-    </div>
+        <DebtFormSheet
+          open={activeSheet === "DEBT"}
+          onClose={() => setActiveSheet(null)}
+          onSwitchMode={(next) => setActiveSheet(next)}
+        />
+      </div>
+    </QueryClientProvider>
   );
 }

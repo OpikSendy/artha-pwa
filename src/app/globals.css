@@ -8,6 +8,7 @@
   --border-gold: #C9A25D;
 
   --ink-primary: #1F1915;
+  --ink-walnut-accent: #5A391E;
   --ink-secondary: #574C43;
   --ink-muted: #75685C;
 
@@ -34,6 +35,15 @@
     font-family: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, sans-serif;
     -webkit-tap-highlight-color: transparent;
     overscroll-behavior-y: contain;
+  }
+
+  * {
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+  }
+
+  *::-webkit-scrollbar {
+    display: none;
   }
 
   input,
@@ -63,8 +73,32 @@
     0 6px 18px rgba(33, 19, 10, 0.12);
 }
 
+.walnut-header {
+  background-image:
+    repeating-linear-gradient(
+      8deg,
+      rgba(255, 245, 230, 0.025) 0px,
+      rgba(255, 245, 230, 0.025) 1px,
+      transparent 1px,
+      transparent 5px
+    ),
+    linear-gradient(165deg, #3D2616 0%, #2B1A0E 65%, #21130A 100%);
+  border-bottom: 1.5px solid #C9A25D;
+}
+
 .walnut-bar-fill {
   background: linear-gradient(90deg, #B88E46 0%, #E7C37A 100%);
+}
+
+.medallion-idle {
+  background: linear-gradient(145deg, #F3EAD8 0%, #E4D2B2 100%);
+  border: 1px solid #D4B886;
+}
+
+.medallion-active {
+  background: linear-gradient(145deg, #D5AE67 0%, #9F722C 100%);
+  border: 1.5px solid #2B1A0E;
+  box-shadow: 0 4px 12px rgba(43, 26, 14, 0.22);
 }
 
 .center-fab {

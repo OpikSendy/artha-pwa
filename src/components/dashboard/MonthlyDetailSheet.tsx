@@ -1,10 +1,12 @@
 "use client";
 
-import { useLiveQuery } from "dexie-react-hooks";
+import { useQuery } from "@tanstack/react-query";
 import { db, type Transaction } from "@/db/dexie";
+import { arthaKeys } from "@/lib/query";
 import { BottomSheet } from "@/components/ui/BottomSheet";
 import { formatRupiah } from "@/utils/currency";
 import { formatMonthYearLabel } from "@/utils/date";
+import { openArthaEditTx } from "@/components/navigation/AppShell";
 
 interface MonthlyDetailSheetProps {
   yearMonth: string | null;
@@ -17,20 +19,24 @@ export function MonthlyDetailSheet({
   hidden,
   onClose,
 }: MonthlyDetailSheetProps) {
-  const transactions =
-    useLiveQuery(
-      () =>
-        yearMonth
-          ? db.transactions
-              .where("yearMonth")
-              .equals(yearMonth)
-              .reverse()
-              .sortBy("occurredAt")
-          : Promise.resolve([] as Transaction[]),
-      [yearMonth]
-    ) ?? [];
+  const { data: transactions = [] } = useQuery({
+    queryKey: [...arthaKeys.transactions, "month", yearMonth],
+    enabled: Boolean(yearMonth),
+    queryFn: () =>
+      yearMonth
+        ? db.transactions
+            .where("yearMonth")
+            .equals(yearMonth)
+            .reverse()
+            .sortBy("occurredAt")
+        : Promise.resolve([] as Transaction[]),
+  });
 
-  const pockets = useLiveQuery(() => db.pockets.toArray(), []) ?? [];
+  const { data: pockets = [] } = useQuery({
+    queryKey: arthaKeys.pockets,
+    queryFn: () => db.pockets.toArray(),
+  });
+
   const pocketMap = new Map(pockets.map((p) => [p.id, p.name]));
 
   const expenseByCategory = new Map<string, number>();
@@ -128,7 +134,13 @@ export function MonthlyDetailSheet({
                 return (
                   <div
                     key={tx.id}
-                    className="flex items-center justify-between gap-3 px-3.5 py-3"
+                    onClick={() => {
+                      if (tx.type === "INCOME" || tx.type === "EXPENSE") {
+                        onClose();
+                        openArthaEditTx(tx);
+                      }
+                    }}
+                    className="flex cursor-pointer items-center justify-between gap-3 px-3.5 py-3 active:bg-[#F7F3EC]"
                   >
                     <div className="min-w-0">
                       <p className="truncate text-sm font-semibold text-[#1F1915]">

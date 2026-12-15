@@ -63,8 +63,9 @@ Dokumen ini menjadi panduan eksekusi bertahap (*milestone-by-milestone*) untuk m
 - [x] Bangun `/bulanan/` (`Sisa Uang Tiap Bulan`) dengan Gold Pill `2026 ▾`, kartu Dark Walnut untuk Bulan Aktif, dan kartu Warm Ivory terang untuk bulan-bulan historis.
 
 ### 6C — Catat Transaksi v1.1 (Medali Emas 3x2 + Edit) & Alur Dompet/Transfer 3 Langkah
-- [ ] Upgrade `TransactionFormSheet` ke desain v1.1: Walnut Header, Segmented Switcher (`Pengeluaran`, `Pemasukan`, `Transfer`, `Utang`), kotak putih `Jumlah Uang`, dan Grid `3x2` Medali Kategori Champagne-Gold, plus mode Edit Transaksi.
-- [ ] Bangun `/dompet/` (Sumber Dana & E-Wallet) dan alur `Transfer / Top Up` 3 langkah bergaya SeaBank.
+- [x] Upgrade `TransactionFormSheet` ke desain v1.1: Walnut Header, Segmented Switcher (`Pengeluaran`, `Pemasukan`, `Transfer`, `Utang`), kotak putih `Jumlah Uang`, dan Grid `3x2` Medali Kategori Champagne-Gold, plus mode Edit Transaksi.
+- [x] Bangun `/dompet/` (Sumber Dana & E-Wallet) dan alur `Transfer / Top Up` 3 langkah bergaya SeaBank.
+- [x] Terapkan global No-Scrollbar CSS, `@tanstack/react-query`, serta navigasi SPA No-Reload di `AppShell`.
 
 ### 6D — Anggaran, Tagihan, Laporan, Filter Bulan Riwayat & Verifikasi v1.1
 - [ ] Bangun `/anggaran/` (batas kategori + peringatan > 85%), `/tagihan/` (utang/piutang/tagihan), dan `/laporan/` (ringkasan kategori & Savings Rate %).
