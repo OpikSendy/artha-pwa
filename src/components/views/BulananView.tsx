@@ -10,6 +10,7 @@ import { formatRupiah } from "@/utils/currency";
 import { formatMonthYearLabel, toYearMonth } from "@/utils/date";
 import { MonthlyDetailSheet } from "@/components/dashboard/MonthlyDetailSheet";
 import { ArthaSelect } from "@/components/ui/ArthaSelect";
+import { LaporanSubNav } from "@/components/navigation/LaporanSubNav";
 
 export function BulananView() {
   const currentYear = new Date().getFullYear();
@@ -26,6 +27,7 @@ export function BulananView() {
 
   return (
     <div className="space-y-4 pt-2">
+      <LaporanSubNav active="/bulanan" />
       <header className="flex items-center justify-between gap-2">
         <div className="flex items-center gap-2">
           <button
@@ -132,8 +134,9 @@ export function BulananView() {
                     isFeatured ? "text-[#DECBB3]" : "text-[#75685C]"
                   }`}
                 >
-                  Pemasukan {formatRupiah(item.totalIncome)} · Pengeluaran{" "}
-                  {formatRupiah(item.totalExpense)}
+                  {item.openingBalance > 0
+                    ? `Saldo Awal ${formatRupiah(item.openingBalance)} · Masuk ${formatRupiah(item.totalIncome)} · Keluar ${formatRupiah(item.totalExpense)}`
+                    : `Pemasukan ${formatRupiah(item.totalIncome)} · Pengeluaran ${formatRupiah(item.totalExpense)}`}
                 </p>
 
                 <div

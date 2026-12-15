@@ -113,7 +113,7 @@ Dokumen ini menjadi panduan eksekusi bertahap (*milestone-by-milestone*) untuk m
 - [x] Tambahkan mode fokus **`Top Up Dompet`** (`Pindah dari Dompet Lain` vs `Pemasukan Baru`), **`Isi Tabungan`** (tujuan terkunci), **`Tarik Dana`** (sumber tabungan terkunci), **`Pakai Dompet`** (pengeluaran terkunci ke dompet), dan **`Catat Utang/Piutang`** (tanpa tab lain).
 
 ### 8C — Upgrade 4 Pilar UI (`Beranda`, `Tabungan`, `Laporan`, `Akun`) & Verifikasi Visual
-- [ ] **Beranda (`HomeView.tsx`)**: Tambahkan widget **`Sebaran Uang Saat Ini`** dan perbarui kartu bulanan agar menampilkan `Saldo Awal`, `Masuk`, `Keluar`, dan `Sisa Bulan Ini` secara jujur.
-- [ ] **Tabungan (`KantongView.tsx` & `DompetView.tsx`)**: Tambahkan **Context Strip Total Uang (`Total = Dompet + Tabungan`)** serta tombol aksi fokus (`Isi Tabungan`, `Tarik`, `Top Up`, `Pakai`).
-- [ ] **Laporan (`LaporanView.tsx`, `BulananView.tsx`, `AnggaranView.tsx`, `TagihanView.tsx`, `RiwayatView.tsx`)**: Tambahkan **Sub-Navigasi 5 Modul** (`Ringkasan · Bulanan · Anggaran · Tagihan · Riwayat`) dan pastikan semua tombol aksi membuka sheet fokus.
-- [ ] Verifikasi `bun test`, `bun run build`, uji Playwright iPhone X (`375x812`) dengan bukti screenshot visual (`SS`), commit & `git subtree push` ke `OpikSendy/artha-pwa`.
+- [x] **Beranda (`HomeView.tsx`)**: Tambahkan widget **`Sebaran Uang Saat Ini`** dan perbarui kartu bulanan agar menampilkan `Saldo Awal`, `Masuk`, `Keluar`, dan `Sisa Bulan Ini` secara jujur.
+- [x] **Tabungan (`KantongView.tsx` & `DompetView.tsx`)**: Tambahkan **Context Strip Total Uang (`Total = Dompet + Tabungan`)** serta tombol aksi fokus (`Isi Tabungan`, `Tarik`, `Top Up`, `Pakai`).
+- [x] **Laporan (`LaporanView.tsx`, `BulananView.tsx`, `AnggaranView.tsx`, `TagihanView.tsx`, `RiwayatView.tsx`)**: Tambahkan **Sub-Navigasi 5 Modul** (`Ringkasan · Bulanan · Anggaran · Tagihan · Riwayat`) dan pastikan semua tombol aksi membuka sheet fokus.
+- [x] Verifikasi `bun test`, `bun run build`, uji Playwright iPhone X (`375x812`) dengan bukti screenshot visual (`SS`), commit & `git subtree push` ke `OpikSendy/artha-pwa`.

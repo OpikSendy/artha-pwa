@@ -16,6 +16,7 @@ import { arthaKeys, invalidateArthaQueries } from "@/lib/query";
 import { formatRupiah, parseRupiahInput } from "@/utils/currency";
 import { formatDateGroupLabel, formatMonthYearLabel, toDateKey } from "@/utils/date";
 import { ArthaSelect } from "@/components/ui/ArthaSelect";
+import { LaporanSubNav } from "@/components/navigation/LaporanSubNav";
 import { BottomSheet } from "@/components/ui/BottomSheet";
 import { openArthaEditTx } from "@/components/navigation/AppShell";
 
@@ -134,6 +135,7 @@ export function RiwayatView({ initialFilter }: { initialFilter?: string }) {
 
   return (
     <div className="space-y-4 pt-2">
+      <LaporanSubNav active="/riwayat" />
       <header className="flex items-center justify-between gap-2">
         <h1 className="text-[22px] font-bold tracking-[-0.02em] text-[#1F1915]">
           Riwayat Transaksi

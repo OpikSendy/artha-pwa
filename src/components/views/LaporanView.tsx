@@ -10,6 +10,7 @@ import { navigateArtha } from "@/lib/navigation";
 import { formatRupiah } from "@/utils/currency";
 import { formatMonthYearLabel, toYearMonth } from "@/utils/date";
 import { ArthaSelect } from "@/components/ui/ArthaSelect";
+import { LaporanSubNav } from "@/components/navigation/LaporanSubNav";
 
 function buildRecentMonthOptions(count = 6) {
   const now = new Date();
@@ -57,6 +58,7 @@ export function LaporanView() {
 
   return (
     <div className="space-y-5 pt-2">
+      <LaporanSubNav active="/laporan" />
       <header className="flex items-center justify-between gap-2">
         <div>
           <h1 className="text-[22px] font-bold tracking-[-0.02em] text-[#1F1915]">

@@ -8,6 +8,7 @@ import { arthaKeys, invalidateArthaQueries } from "@/lib/query";
 import { formatRupiah, parseRupiahInput } from "@/utils/currency";
 import { formatMonthYearLabel, toYearMonth } from "@/utils/date";
 import { ArthaSelect } from "@/components/ui/ArthaSelect";
+import { LaporanSubNav } from "@/components/navigation/LaporanSubNav";
 import { BottomSheet } from "@/components/ui/BottomSheet";
 
 const BUDGET_CATEGORIES = [
@@ -65,6 +66,7 @@ export function AnggaranView() {
 
   return (
     <div className="space-y-5 pt-2">
+      <LaporanSubNav active="/anggaran" />
       <header className="flex items-center justify-between gap-2">
         <div>
           <h1 className="text-[22px] font-bold tracking-[-0.02em] text-[#1F1915]">

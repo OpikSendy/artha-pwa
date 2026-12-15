@@ -10,6 +10,7 @@ import { formatRupiah, parseRupiahInput } from "@/utils/currency";
 import { toDateKey } from "@/utils/date";
 import { BottomSheet } from "@/components/ui/BottomSheet";
 import { openArthaContextSheet } from "@/components/navigation/AppShell";
+import { LaporanSubNav } from "@/components/navigation/LaporanSubNav";
 
 export function TagihanView() {
   const { data: debts = [] } = useQuery({
@@ -70,6 +71,7 @@ export function TagihanView() {
 
   return (
     <div className="space-y-5 pt-2">
+      <LaporanSubNav active="/tagihan" />
       <header>
         <h1 className="text-[22px] font-bold tracking-[-0.02em] text-[#1F1915]">
           Tagihan &amp; Utang

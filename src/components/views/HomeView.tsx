@@ -21,7 +21,10 @@ import {
   Clock,
 } from "lucide-react";
 import { db } from "@/db/dexie";
-import { getMonthlySummaries } from "@/services/finance.service";
+import {
+  getAllocationBreakdown,
+  getMonthlySummaries,
+} from "@/services/finance.service";
 import { arthaKeys } from "@/lib/query";
 import { navigateArtha } from "@/lib/navigation";
 import { formatRupiah } from "@/utils/currency";
@@ -42,6 +45,11 @@ export function HomeView() {
   const { data: pockets = [] } = useQuery({
     queryKey: arthaKeys.pockets,
     queryFn: () => db.pockets.orderBy("sortOrder").toArray(),
+  });
+
+  const { data: allocation } = useQuery({
+    queryKey: [...arthaKeys.pockets, "allocation"],
+    queryFn: () => getAllocationBreakdown(),
   });
 
   const { data: monthlyCards = [] } = useQuery({
@@ -246,6 +254,73 @@ export function HomeView() {
         </button>
       </section>
 
+      {allocation && allocation.items.length > 0 ? (
+        <section
+          data-testid="home-allocation-section"
+          className="space-y-2.5"
+        >
+          <div className="flex items-center justify-between">
+            <h2 className="text-sm font-bold tracking-[-0.01em] text-[#1F1915]">
+              Sebaran Uang Saat Ini
+            </h2>
+            <button
+              type="button"
+              onClick={() => navigateArtha("/dompet/")}
+              className="inline-flex min-h-11 items-center gap-0.5 text-xs font-semibold text-[#8C6223]"
+            >
+              Atur Dompet
+              <ChevronRight className="size-3.5" strokeWidth={2} aria-hidden="true" />
+            </button>
+          </div>
+
+          <div className="divide-y divide-[#E2D7C5] rounded-2xl border border-[#E2D7C5] bg-[#FFFDF9]">
+            {allocation.items.map((item) => {
+              const isWallet = item.kind === "WALLET";
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  data-testid={`allocation-item-${item.id}`}
+                  onClick={() => navigateArtha(isWallet ? "/dompet/" : "/kantong/")}
+                  className="flex w-full flex-col gap-1.5 px-3.5 py-3 text-left transition-colors active:bg-[#F7F3EC]"
+                >
+                  <div className="flex w-full items-center justify-between gap-2">
+                    <div className="flex min-w-0 items-center gap-2">
+                      <span className="truncate text-xs font-bold text-[#1F1915]">
+                        {item.name}
+                      </span>
+                      <span
+                        className={`shrink-0 rounded-full px-2 py-0.5 text-[10px] font-semibold ${
+                          isWallet
+                            ? "bg-[#EFE8DC] text-[#574C43]"
+                            : "bg-[#F3EAD8] text-[#8C6223]"
+                        }`}
+                      >
+                        {isWallet ? "Dompet" : "Tabungan"}
+                      </span>
+                    </div>
+                    <span className="shrink-0 text-xs font-bold text-[#1F1915] tabular-nums">
+                      {hidden ? "Rp ••••••" : formatRupiah(item.balance)}
+                    </span>
+                  </div>
+                  <div className="flex w-full items-center gap-2">
+                    <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-[#EFE8DC]">
+                      <div
+                        className="walnut-bar-fill h-full rounded-full transition-all"
+                        style={{ width: `${item.sharePercent}%` }}
+                      />
+                    </div>
+                    <span className="w-8 text-right text-[10px] font-semibold text-[#75685C] tabular-nums">
+                      {item.sharePercent}%
+                    </span>
+                  </div>
+                </button>
+              );
+            })}
+          </div>
+        </section>
+      ) : null}
+
       <section data-testid="monthly-preview-row" className="space-y-2.5">
         <div className="flex items-center justify-between">
           <h2 className="text-sm font-bold tracking-[-0.01em] text-[#1F1915]">
@@ -306,6 +381,17 @@ export function HomeView() {
                     }`}
                   >
                     {hidden ? "Rp ••••••" : formatRupiah(item.remaining)}
+                  </p>
+                  <p
+                    className={`mt-0.5 truncate text-[10px] font-medium tabular-nums ${
+                      isFeatured ? "text-[#DECBB3]" : "text-[#75685C]"
+                    }`}
+                  >
+                    {hidden
+                      ? "••••••••"
+                      : item.openingBalance > 0 && item.totalIncome === 0
+                        ? `Awal ${formatRupiah(item.openingBalance)} · Keluar ${formatRupiah(item.totalExpense)}`
+                        : `Dana ${formatRupiah(item.availableFunds)} · Keluar ${formatRupiah(item.totalExpense)}`}
                   </p>
                   <div
                     className={`mt-2.5 h-1.5 w-full overflow-hidden rounded-full ${
