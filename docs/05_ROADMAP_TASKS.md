@@ -52,10 +52,10 @@ Dokumen ini menjadi panduan eksekusi bertahap (*milestone-by-milestone*) untuk m
 ## Milestone 6 (v1.1 Upgrade): Database v2, Services & UI/UX Flow
 
 ### 6A — Dexie v2 Migration, Edit Transaction & Budget/Report Services
-- [ ] Upgrade `src/db/dexie.ts` ke `version(2)` (`pockets.kind`: `WALLET` | `SAVINGS`, tabel `budgets`, serta `.upgrade()` otomatis tanpa menghapus data v1).
-- [ ] Perbarui `src/db/seed.ts` dengan dompet & kantong awal (`Rekening Utama`, `Tunai`, `Dana Darurat`).
-- [ ] Tambahkan `updateTransaction()` di `finance.service.ts`, buat `budget.service.ts`, dan perbarui `backup.service.ts` ke `schemaVersion: 2` (kompatibel restore v1 & v2).
-- [ ] Tambah unit test `bun test` untuk edit transaksi, anggaran, dan restore v1->v2.
+- [x] Upgrade `src/db/dexie.ts` ke `version(2)` (`pockets.kind`: `WALLET` | `SAVINGS`, tabel `budgets`, serta `.upgrade()` otomatis tanpa menghapus data v1).
+- [x] Perbarui `src/db/seed.ts` dengan dompet & kantong awal (`Rekening Utama`, `Tunai`, `Dana Darurat`).
+- [x] Tambahkan `updateTransaction()` di `finance.service.ts`, buat `budget.service.ts`, dan perbarui `backup.service.ts` ke `schemaVersion: 2` (kompatibel restore v1 & v2).
+- [x] Tambah unit test `bun test` untuk edit transaksi, anggaran, dan restore v1->v2.
 
 ### 6B — Beranda v1.1, Quick Hub `2x4` & Halaman Bulanan (`/bulanan/`)
 - [ ] Perbarui `AppShell.tsx` dengan 5-slot Bottom Dock v1.1 (`Beranda`, `Tabungan`, `Center FAB +`, `Laporan`, `Akun`).

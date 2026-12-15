@@ -1,5 +1,6 @@
 import Dexie, { type Table } from "dexie";
 
+export type PocketKind = "WALLET" | "SAVINGS";
 export type TransactionType = "INCOME" | "EXPENSE" | "TRANSFER" | "DEBT_PAYMENT";
 export type DebtKind = "PAYABLE" | "RECEIVABLE";
 export type DebtStatus = "OPEN" | "PARTIAL" | "PAID";
@@ -7,6 +8,7 @@ export type DebtStatus = "OPEN" | "PARTIAL" | "PAID";
 export interface Pocket {
   id: string;
   name: string;
+  kind: PocketKind;
   icon: string;
   balance: number;
   targetAmount: number | null;
@@ -41,6 +43,14 @@ export interface Debt {
   createdAt: string;
 }
 
+export interface Budget {
+  id: string;
+  category: string;
+  yearMonth: string;
+  limitAmount: number;
+  createdAt: string;
+}
+
 export interface AppSetting {
   key: string;
   value: string;
@@ -50,6 +60,7 @@ export class ArthaLocalDB extends Dexie {
   pockets!: Table<Pocket, string>;
   transactions!: Table<Transaction, string>;
   debts!: Table<Debt, string>;
+  budgets!: Table<Budget, string>;
   settings!: Table<AppSetting, string>;
 
   constructor(name = "artha_local_db") {
@@ -60,6 +71,25 @@ export class ArthaLocalDB extends Dexie {
       debts: "id, kind, status, dueDate",
       settings: "key",
     });
+
+    this.version(2)
+      .stores({
+        pockets: "id, kind, sortOrder, isDefault",
+        transactions: "id, type, pocketId, targetPocketId, debtId, yearMonth, occurredAt",
+        debts: "id, kind, status, dueDate",
+        budgets: "id, category, yearMonth, [category+yearMonth]",
+        settings: "key",
+      })
+      .upgrade(async (tx) => {
+        await tx
+          .table("pockets")
+          .toCollection()
+          .modify((pocket: Partial<Pocket>) => {
+            if (!pocket.kind) {
+              pocket.kind = pocket.isDefault ? "WALLET" : "SAVINGS";
+            }
+          });
+      });
   }
 }
 

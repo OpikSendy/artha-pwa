@@ -1,4 +1,10 @@
-import { db, type ArthaLocalDB, type Pocket, type Transaction } from "../db/dexie";
+import {
+  db,
+  type ArthaLocalDB,
+  type Pocket,
+  type PocketKind,
+  type Transaction,
+} from "../db/dexie";
 import { toYearMonth } from "../utils/date";
 
 export interface RecordTransactionInput {
@@ -44,6 +50,31 @@ async function applyPocketDelta(
   return updated;
 }
 
+async function applyTransactionEffect(
+  database: ArthaLocalDB,
+  tx: Pick<Transaction, "type" | "amount" | "pocketId" | "targetPocketId">,
+  direction: 1 | -1
+): Promise<Pocket[]> {
+  const updatedPockets: Pocket[] = [];
+  if (tx.type === "INCOME") {
+    updatedPockets.push(
+      await applyPocketDelta(database, tx.pocketId, tx.amount * direction)
+    );
+  } else if (tx.type === "EXPENSE") {
+    updatedPockets.push(
+      await applyPocketDelta(database, tx.pocketId, -tx.amount * direction)
+    );
+  } else if (tx.type === "TRANSFER" && tx.targetPocketId) {
+    updatedPockets.push(
+      await applyPocketDelta(database, tx.pocketId, -tx.amount * direction)
+    );
+    updatedPockets.push(
+      await applyPocketDelta(database, tx.targetPocketId, tx.amount * direction)
+    );
+  }
+  return updatedPockets;
+}
+
 /**
  * Record INCOME, EXPENSE, or internal TRANSFER atomically and update pocket balances.
  */
@@ -67,7 +98,9 @@ export async function recordTransaction(
     id: crypto.randomUUID(),
     type: input.type,
     amount,
-    category: input.category.trim() || (input.type === "TRANSFER" ? "Pindah Kantong" : "Umum"),
+    category:
+      input.category.trim() ||
+      (input.type === "TRANSFER" ? "Pindah Kantong" : "Umum"),
     note: (input.note ?? "").trim(),
     pocketId: input.pocketId,
     targetPocketId: input.type === "TRANSFER" ? (input.targetPocketId ?? null) : null,
@@ -77,21 +110,70 @@ export async function recordTransaction(
     createdAt: now,
   };
 
-  const updatedPockets: Pocket[] = [];
+  let updatedPockets: Pocket[] = [];
 
   await database.transaction("rw", [database.pockets, database.transactions], async () => {
-    if (input.type === "INCOME") {
-      updatedPockets.push(await applyPocketDelta(database, input.pocketId, amount));
-    } else if (input.type === "EXPENSE") {
-      updatedPockets.push(await applyPocketDelta(database, input.pocketId, -amount));
-    } else if (input.type === "TRANSFER" && input.targetPocketId) {
-      updatedPockets.push(await applyPocketDelta(database, input.pocketId, -amount));
-      updatedPockets.push(await applyPocketDelta(database, input.targetPocketId, amount));
-    }
+    updatedPockets = await applyTransactionEffect(database, txRecord, 1);
     await database.transactions.add(txRecord);
   });
 
   return { transaction: txRecord, updatedPockets };
+}
+
+/**
+ * Atomically update an existing INCOME, EXPENSE, or TRANSFER transaction,
+ * reversing its previous balance effect before applying the new one.
+ */
+export async function updateTransaction(
+  transactionId: string,
+  input: RecordTransactionInput,
+  database: ArthaLocalDB = db
+): Promise<{ transaction: Transaction; updatedPockets: Pocket[] }> {
+  const amount = assertPositiveInteger(input.amount, "Nominal");
+
+  if (input.type === "TRANSFER") {
+    if (!input.targetPocketId) {
+      throw new Error("Kantong tujuan wajib dipilih untuk pindah kantong.");
+    }
+    if (input.targetPocketId === input.pocketId) {
+      throw new Error("Kantong asal dan tujuan tidak boleh sama.");
+    }
+  }
+
+  let updatedTx!: Transaction;
+  let updatedPockets: Pocket[] = [];
+
+  await database.transaction("rw", [database.pockets, database.transactions], async () => {
+    const existing = await database.transactions.get(transactionId);
+    if (!existing) {
+      throw new Error("Transaksi tidak ditemukan.");
+    }
+    if (existing.type === "DEBT_PAYMENT") {
+      throw new Error("Transaksi pelunasan utang tidak dapat diubah langsung.");
+    }
+
+    // Reverse old effect, then apply new effect
+    await applyTransactionEffect(database, existing, -1);
+
+    updatedTx = {
+      ...existing,
+      type: input.type,
+      amount,
+      category:
+        input.category.trim() ||
+        (input.type === "TRANSFER" ? "Pindah Kantong" : "Umum"),
+      note: (input.note ?? "").trim(),
+      pocketId: input.pocketId,
+      targetPocketId: input.type === "TRANSFER" ? (input.targetPocketId ?? null) : null,
+      occurredAt: input.occurredAt,
+      yearMonth: toYearMonth(input.occurredAt),
+    };
+
+    updatedPockets = await applyTransactionEffect(database, updatedTx, 1);
+    await database.transactions.put(updatedTx);
+  });
+
+  return { transaction: updatedTx, updatedPockets };
 }
 
 /**
@@ -111,14 +193,7 @@ export async function deleteTransaction(
         throw new Error("Transaksi tidak ditemukan.");
       }
 
-      if (existing.type === "INCOME") {
-        await applyPocketDelta(database, existing.pocketId, -existing.amount);
-      } else if (existing.type === "EXPENSE") {
-        await applyPocketDelta(database, existing.pocketId, existing.amount);
-      } else if (existing.type === "TRANSFER" && existing.targetPocketId) {
-        await applyPocketDelta(database, existing.pocketId, existing.amount);
-        await applyPocketDelta(database, existing.targetPocketId, -existing.amount);
-      } else if (existing.type === "DEBT_PAYMENT" && existing.debtId) {
+      if (existing.type === "DEBT_PAYMENT" && existing.debtId) {
         const debt = await database.debts.get(existing.debtId);
         if (debt) {
           const pocketDelta = debt.kind === "PAYABLE" ? existing.amount : -existing.amount;
@@ -133,6 +208,8 @@ export async function deleteTransaction(
             status: restoredRemaining >= debt.totalAmount ? "OPEN" : "PARTIAL",
           });
         }
+      } else {
+        await applyTransactionEffect(database, existing, -1);
       }
 
       await database.transactions.delete(transactionId);
@@ -141,10 +218,15 @@ export async function deleteTransaction(
 }
 
 /**
- * Create a new savings pocket.
+ * Create a new wallet or savings pocket.
  */
 export async function createPocket(
-  input: { name: string; icon?: string; targetAmount?: number | null },
+  input: {
+    name: string;
+    kind?: PocketKind;
+    icon?: string;
+    targetAmount?: number | null;
+  },
   database: ArthaLocalDB = db
 ): Promise<Pocket> {
   const trimmedName = input.name.trim();
@@ -152,14 +234,18 @@ export async function createPocket(
     throw new Error("Nama kantong tidak boleh kosong.");
   }
 
+  const kind: PocketKind = input.kind ?? "SAVINGS";
   const count = await database.pockets.count();
   const pocket: Pocket = {
     id: crypto.randomUUID(),
     name: trimmedName,
+    kind,
     icon: input.icon ?? "wallet",
     balance: 0,
     targetAmount:
-      input.targetAmount && input.targetAmount > 0 ? Math.trunc(input.targetAmount) : null,
+      kind === "SAVINGS" && input.targetAmount && input.targetAmount > 0
+        ? Math.trunc(input.targetAmount)
+        : null,
     isDefault: false,
     sortOrder: count + 1,
     createdAt: new Date().toISOString(),
