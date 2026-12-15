@@ -1,6 +1,6 @@
-# DESIGN.md (v1.2): ARTHA Personal Wealth, Wallets & Local-First Auth PWA
+# DESIGN.md (v1.3.1): ARTHA Personal Wealth, Transparent Allocation & Context-Focused UX
 
-Dokumen ini adalah hukum visual, arsitektur informasi, dan alur interaksi (*Single Source of Truth*) **Versi 1.2** untuk seluruh komponen UI/UX **ARTHA**. Setiap halaman, alur pembuka (*Splash, Onboarding, Login, Daftar*), warna, tipografi, logo, ikon, dan selector DOM wajib mematuhi spesifikasi v1.2 ini tanpa pengecualian.
+Dokumen ini adalah hukum visual, arsitektur informasi, dan alur interaksi (*Single Source of Truth*) **Versi 1.3.1** (dibangun di atas fondasi v1.1–v1.3) untuk seluruh komponen UI/UX **ARTHA**. Setiap halaman, alur pembuka, warna, tipografi, logo, ikon, dan selector DOM wajib mematuhi spesifikasi ini tanpa pengecualian.
 
 ---
 
@@ -231,3 +231,35 @@ Memiliki header seragam di bagian atas: tombol kembali `←` di kiri, teks `Lang
 | Wizard Daftar 3 Langkah | `<form>` | `register-view` (`reg-step-indicator`, `reg-name-input`, `reg-email-input`, `reg-password-input`, `reg-pin-toggle`, `reg-initial-balance-input`, `reg-cycle-day-1`, `reg-cycle-day-25`, `reg-cycle-day-28`, `register-finish-btn`, `register-skip-setup-btn`) |
 | Kartu Profil & Kunci Sesi (`Akun`) | `<section>` / `<button>` | `profile-summary-card`, `lock-app-btn` |
 | Komponen Inti v1.1 (Tetap Berlaku) | Semantic HTML5 | `hero-balance-card`, `quick-hub-grid`, `monthly-preview-row`, `transaction-sheet`, `bottom-nav`, `center-fab-btn`, `export-json-btn` |
+| Sebaran Uang & Konteks Tabungan (v1.3.1) | `<section>` / `<button>` | `home-allocation-section`, `allocation-item-<id>`, `tabungan-context-strip`, `pocket-topup-btn`, `pocket-withdraw-btn`, `wallet-spend-btn`, `laporan-subnav-bar` |
+
+---
+
+## 8. Hukum Desain & Alur v1.3.1 (Transparent Allocation & Context-Focused Sheets)
+
+Versi 1.3.1 membereskan dua gesekan utama dari pengujian langsung di produksi (`artha-pwa.vercel.app`):
+
+### A. Transparansi "Sebaran Uang" & Rekonsiliasi Angka 100%
+1. **Beranda (`home-allocation-section`)**:
+   - Di bawah *8-Menu Quick Hub*, ditampilkan kartu **"Sebaran Uang Saat Ini"** yang merinci posisi nyata seluruh dana di setiap Dompet & Kantong Tabungan (`Rekening Utama`, `Dompet Tunai`, `Dana Darurat`, dst) beserta persentase proporsi & label `Dompet` / `Tabungan`.
+   - Setiap kali `Pengeluaran` dicatat, saldo dompet sumber, `Total Sisa Uang` di Hero Card, dan `Sisa Uang Bulan Ini` langsung berkurang secara sinkron dan terlihat nyata.
+2. **Kartu `Sisa Uang Tiap Bulan` Anti-Blank**:
+   - Bulan yang memiliki `OPENING_BALANCE` (Saldo Awal), `INCOME`, atau `EXPENSE` wajib langsung tampil dengan rumus jujur:
+     `Dana Tersedia (Saldo Awal + Pemasukan) - Pengeluaran = Sisa Uang Bulan Ini`.
+   - Tidak boleh lagi menampilkan *"Belum ada catatan bulan ini"* ketika pengguna sudah memasukkan Saldo Awal bulan berjalan.
+3. **Context Strip di Tab `Tabungan` (`/kantong/` & `/dompet/`)**:
+   - Di atas segmented pill `Kantong Tabungan | Dompet & E-Wallet`, ditampilkan *Context Strip* satu baris: `Total Uang: Rp X (Dompet Rp Y · Tabungan Rp Z)` agar tidak ada kesan angka "berbeda" antara Beranda dan halaman Dompet/Tabungan.
+
+### B. Hukum Sheet Fokus Konteks (*Single-Purpose Action Sheets*)
+- **Multi-Mode 4 Tab (`Pengeluaran | Pemasukan | Transfer | Utang`)** **HANYA** tampil saat sheet dibuka dari **Center FAB (`+`)**.
+- Setiap tombol aksi di dalam konteks halaman tertentu wajib membuka sheet yang **100% fokus pada aktivitas tersebut** (`hideModeSwitcher: true` / `allowedModes` terbatas):
+  - **Quick Hub `Catat`** -> Fokus `Pengeluaran | Pemasukan` (2 tab saja).
+  - **Quick Hub `Transfer`** -> Fokus `Transfer Antar Dompet & Kantong` (tanpa tab lain).
+  - **Tabungan -> `Isi Tabungan`** -> Fokus isi kantong target yang dipilih (target terkunci, pilih sumber dompet + nominal, tanpa tab lain).
+  - **Tabungan -> `Tarik`** -> Fokus tarik dana dari kantong tersebut kembali ke dompet harian (sumber terkunci, tanpa tab lain).
+  - **Dompet -> `Top Up`** -> Fokus tambah saldo dompet target yang dipilih (pilih sumber: `Pindah dari Dompet Lain` atau `Pemasukan Baru`, tanpa tab Pengeluaran/Utang).
+  - **Dompet -> `Pakai`** -> Fokus `Pengeluaran` dengan dompet sumber sudah terkunci (tanpa tab lain).
+  - **Tagihan -> `+ Catat Utang / Piutang`** -> Fokus form Utang/Piutang saja (tanpa tab lain).
+
+### C. Sub-Navigasi Cepat di Tab `Laporan`
+- Seluruh halaman di bawah pilar `Laporan` (`/laporan/`, `/bulanan/`, `/anggaran/`, `/tagihan/`, `/riwayat/`) menampilkan bar pill horizontal seragam (`Ringkasan · Bulanan · Anggaran · Tagihan · Riwayat`) dengan padding anti-terpotong (`-mx-4 px-4 py-2`) agar pengguna bisa berpindah modul pelaporan langsung tanpa kembali ke Beranda.

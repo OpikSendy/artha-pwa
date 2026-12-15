@@ -1,4 +1,4 @@
-# 01 — Product Requirement Document (PRD): ARTHA (v1.2)
+# 01 — Product Requirement Document (PRD): ARTHA (v1.3.1)
 
 ## 1. Project Overview & Objectives
 **ARTHA v1.2** melengkapi fondasi keuangan pribadi v1.1 (*Private Wealth Walnut & Warm Ivory*, *8-Menu Quick Hub*, *SPA No-Reload*, *Anggaran*, *Tagihan*, *Laporan*, dan *Backup JSON/CSV*) dengan **Identitas Logo Resmi** serta **Gerbang Pengalaman Awal (*Splash, Onboarding, Login, PIN 6-Digit, & Daftar 3 Langkah*)** yang tetap berjalan **100% offline** di iPhone X (iOS 16.x.x).
@@ -36,3 +36,20 @@
 - **Zero Plaintext Secrets**: Kata Sandi dan PIN 6 Digit wajib di-hash dengan **Web Crypto API (`PBKDF2` / `SHA-256` + salt)** sebelum disimpan ke IndexedDB.
 - **Keamanan OAuth Client**: Frontend PWA hanya menggunakan **Google OAuth Client ID (`NEXT_PUBLIC_GOOGLE_CLIENT_ID`)** melalui Google Identity Services (GIS). **Client Secret tidak boleh pernah disimpan di kode frontend maupun di-commit ke Git**.
 - **Offline First**: Seluruh aset Splash, Onboarding, dan Login ter-precache di `out/sw.js`.
+
+---
+
+## 5. Peningkatan v1.3.1 — Flow Alignment, Transparansi Alokasi & Context-Focused UX
+
+### Masalah yang Diselesaikan di v1.3.1
+1. **Angka Terasa "Beda" Antara Beranda, Dompet, & Kartu Bulanan**: Saat pengguna mengisi Saldo Awal (misal `Rp 5.000.000`) lalu memindahkan sebagian ke `Dompet Tunai` dan `Dana Darurat`, Beranda menampilkan `Rp 5.000.000` dengan `Total Pemasukan Rp 0` dan `Sisa Uang Tiap Bulan: Belum ada catatan bulan ini`, sementara halaman Dompet menampilkan `Rp 4.000.000`.
+2. **Modal/Sheet Tidak Fokus pada Konteks Aktivitas**: Ketika pengguna menekan `Isi / Pindah` pada kantong tabungan, `Top Up` pada dompet, atau `Catat Utang` pada Tagihan, modal yang terbuka masih menampilkan 4 tab (`Pengeluaran | Pemasukan | Transfer | Utang`) yang mengganggu fokus.
+
+### Acceptance Criteria v1.3.1 per 4 Pilar Utama
+| Pilar | Fitur & Perbaikan v1.3.1 | Acceptance Criteria |
+| :--- | :--- | :--- |
+| **1. Beranda (`/`)** | **Widget `Sebaran Uang Saat Ini`** + **Rekonsiliasi Kartu Bulanan** | Setiap dompet & kantong yang bersaldo tampil jelas di Beranda dengan proporsi dan nominalnya. Kartu bulan berjalan langsung aktif saat ada `Saldo Awal`, dan setiap `Pengeluaran` mengurangi saldo dompet, Hero Card, serta `Sisa Uang Bulan Ini` secara serentak. |
+| **2. Tabungan (`/kantong/` & `/dompet/`)** | **Context Strip Total Uang** + **Sheet Aksi Fokus** (`Isi Tabungan`, `Tarik`, `Top Up`, `Pakai`) | Strip ringkas di atas pill selalu menampilkan `Total = Dompet + Tabungan`. Tombol `Isi Tabungan`, `Tarik`, `Top Up`, dan `Pakai` membuka sheet khusus 1 aktivitas (target/sumber terkunci, tanpa 4-tab switcher). |
+| **3. Laporan (`/laporan/`, `/bulanan/`, `/anggaran/`, `/tagihan/`, `/riwayat/`)** | **Sub-Navigasi 5 Modul** + **Form Tagihan Fokus** + **Net Worth & Arus Kas Jujur** | Pengguna dapat berpindah antar `Ringkasan`, `Bulanan`, `Anggaran`, `Tagihan`, dan `Riwayat` langsung dari bar pill di atas. Form `+ Catat Utang/Piutang` tampil fokus tanpa tab transaksi lain. |
+| **4. Akun (`/pengaturan/`)** | **Profil, Siklus, Keamanan & Backup** | Manajemen profil, siklus bulanan (`Tgl 1 / 25 / 28`), target sisa bulanan, PIN 6 Digit, kode pemulihan, `Kunci Aplikasi`, serta Backup/Restore `.json` & `.csv` tetap konsisten dan bebas error. |
+| **Center FAB (`+`)** | **Multi-Mode Quick Entry** | Menjadi satu-satunya pintu masuk yang menampilkan 4 tab lengkap (`Pengeluaran \| Pemasukan \| Transfer \| Utang`). |

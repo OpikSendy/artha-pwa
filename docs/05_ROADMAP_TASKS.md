@@ -97,3 +97,23 @@ Dokumen ini menjadi panduan eksekusi bertahap (*milestone-by-milestone*) untuk m
 - [x] Tampilkan sapaan nama pengguna di Beranda & Kartu Profil + Edit Siklus/Target + tombol `Kunci Aplikasi` di tab `Akun` (`/pengaturan/`).
 - [x] Verifikasi `bun test`, `bun run build`, dan uji Playwright lengkap alur v1.2 (Onboarding -> Daftar 3 Langkah -> Beranda -> Kunci Aplikasi -> PIN Unlock) di viewport iPhone X (`375x812`).
 - [x] Commit & push ke GitHub (`OpikSendy/artha-pwa`) siap deploy Vercel.
+
+---
+
+## Milestone 8 (v1.3.1 Upgrade): Flow Alignment, Transparent Allocation & Context-Focused UX
+
+### 8A — Service Layer Reconciliation (`MonthlySummary` v1.3.1 & Allocation Breakdown)
+- [ ] Perbarui `getMonthlySummaries()` di `src/services/finance.service.ts` agar melacak `openingBalance`, `availableFunds = openingBalance + income`, dan `remaining = availableFunds - expense` (bulan dengan `OPENING_BALANCE` langsung tampil, tidak lagi blank).
+- [ ] Tambahkan helper `getAllocationBreakdown()` untuk menyuplai data proporsi Dompet & Tabungan secara konsisten.
+- [ ] Perbarui dan tambah unit test di `src/services/__tests__/finance.test.ts` untuk skenario Saldo Awal -> Transfer antar dompet/tabungan -> Pengeluaran berkurang serentak.
+
+### 8B — Context-Focused Action Sheets (`Single-Purpose Modal Engine`)
+- [ ] Perluas state modal di `AppShell.tsx` dengan `showModeSwitcher`, `allowedModes`, `lockedSourcePocketId`, `lockedTargetPocketId`, dan `sheetTitle`.
+- [ ] Refactor `TransactionFormSheet.tsx`, `TransferFlowSheet.tsx`, dan `DebtFormSheet.tsx` agar menyembunyikan 4-tab switcher saat dibuka dari konteks spesifik, dan hanya menampilkannya saat dibuka dari **Center FAB (`+`)**.
+- [ ] Tambahkan mode fokus **`Top Up Dompet`** (`Pindah dari Dompet Lain` vs `Pemasukan Baru`), **`Isi Tabungan`** (tujuan terkunci), **`Tarik Dana`** (sumber tabungan terkunci), **`Pakai Dompet`** (pengeluaran terkunci ke dompet), dan **`Catat Utang/Piutang`** (tanpa tab lain).
+
+### 8C — Upgrade 4 Pilar UI (`Beranda`, `Tabungan`, `Laporan`, `Akun`) & Verifikasi Visual
+- [ ] **Beranda (`HomeView.tsx`)**: Tambahkan widget **`Sebaran Uang Saat Ini`** dan perbarui kartu bulanan agar menampilkan `Saldo Awal`, `Masuk`, `Keluar`, dan `Sisa Bulan Ini` secara jujur.
+- [ ] **Tabungan (`KantongView.tsx` & `DompetView.tsx`)**: Tambahkan **Context Strip Total Uang (`Total = Dompet + Tabungan`)** serta tombol aksi fokus (`Isi Tabungan`, `Tarik`, `Top Up`, `Pakai`).
+- [ ] **Laporan (`LaporanView.tsx`, `BulananView.tsx`, `AnggaranView.tsx`, `TagihanView.tsx`, `RiwayatView.tsx`)**: Tambahkan **Sub-Navigasi 5 Modul** (`Ringkasan · Bulanan · Anggaran · Tagihan · Riwayat`) dan pastikan semua tombol aksi membuka sheet fokus.
+- [ ] Verifikasi `bun test`, `bun run build`, uji Playwright iPhone X (`375x812`) dengan bukti screenshot visual (`SS`), commit & `git subtree push` ke `OpikSendy/artha-pwa`.
