@@ -11,6 +11,9 @@ export type TransactionType =
 export type DebtKind = "PAYABLE" | "RECEIVABLE";
 export type DebtStatus = "OPEN" | "PARTIAL" | "PAID";
 export type AuthProvider = "LOCAL" | "GOOGLE";
+export type CardTier = "MAPLE" | "TEAK" | "WALNUT" | "EBONY";
+export type CardStatus = "ACTIVE" | "FROZEN";
+export type PhysicalSimulationStatus = "NONE" | "REQUESTED";
 
 export interface UserProfile {
   id: string;
@@ -47,6 +50,7 @@ export interface Transaction {
   pocketId: string;
   targetPocketId: string | null;
   debtId: string | null;
+  cardId?: string | null;
   occurredAt: string;
   yearMonth: string;
   createdAt: string;
@@ -77,6 +81,21 @@ export interface AppSetting {
   value: string;
 }
 
+export interface DigitalCard {
+  id: string;
+  name: string;
+  tier: CardTier;
+  networkLabel: "DEBIT" | "CREDIT";
+  last4: string;
+  expiryThru: string;
+  pocketId: string;
+  monthlyLimit: number | null;
+  status: CardStatus;
+  physicalSimulationStatus: PhysicalSimulationStatus;
+  sortOrder: number;
+  createdAt: string;
+}
+
 export class ArthaLocalDB extends Dexie {
   pockets!: Table<Pocket, string>;
   transactions!: Table<Transaction, string>;
@@ -84,6 +103,7 @@ export class ArthaLocalDB extends Dexie {
   budgets!: Table<Budget, string>;
   profiles!: Table<UserProfile, string>;
   settings!: Table<AppSetting, string>;
+  cards!: Table<DigitalCard, string>;
 
   constructor(name = "artha_local_db") {
     super(name);
@@ -120,6 +140,17 @@ export class ArthaLocalDB extends Dexie {
       budgets: "id, category, yearMonth, [category+yearMonth]",
       profiles: "id, email",
       settings: "key",
+    });
+
+    this.version(4).stores({
+      pockets: "id, kind, sortOrder, isDefault",
+      transactions:
+        "id, type, pocketId, targetPocketId, debtId, cardId, yearMonth, occurredAt",
+      debts: "id, kind, status, dueDate",
+      budgets: "id, category, yearMonth, [category+yearMonth]",
+      profiles: "id, email",
+      settings: "key",
+      cards: "id, pocketId, tier, status, sortOrder",
     });
   }
 }

@@ -4,13 +4,14 @@ import {
   type ArthaLocalDB,
   type Budget,
   type Debt,
+  type DigitalCard,
   type Pocket,
   type Transaction,
   type UserProfile,
 } from "../db/dexie";
 
 export interface ArthaBackupPayload {
-  schemaVersion: 3;
+  schemaVersion: 4;
   appName: "ARTHA";
   exportedAt: string;
   data: {
@@ -20,29 +21,32 @@ export interface ArthaBackupPayload {
     budgets: Budget[];
     profiles: UserProfile[];
     settings: AppSetting[];
+    cards: DigitalCard[];
   };
 }
 
 /**
- * Export all local tables into a portable JSON backup payload (schema v3).
+ * Export all local tables into a portable JSON backup payload (schema v4).
  */
 export async function exportBackupPayload(
   database: ArthaLocalDB = db
 ): Promise<ArthaBackupPayload> {
-  const [pockets, transactions, debts, budgets, profiles, settings] = await Promise.all([
-    database.pockets.toArray(),
-    database.transactions.toArray(),
-    database.debts.toArray(),
-    database.budgets.toArray(),
-    database.profiles.toArray(),
-    database.settings.toArray(),
-  ]);
+  const [pockets, transactions, debts, budgets, profiles, settings, cards] =
+    await Promise.all([
+      database.pockets.toArray(),
+      database.transactions.toArray(),
+      database.debts.toArray(),
+      database.budgets.toArray(),
+      database.profiles.toArray(),
+      database.settings.toArray(),
+      database.cards.toArray(),
+    ]);
 
   const exportedAt = new Date().toISOString();
   await database.settings.put({ key: "lastBackupAt", value: exportedAt });
 
   return {
-    schemaVersion: 3,
+    schemaVersion: 4,
     appName: "ARTHA",
     exportedAt,
     data: {
@@ -52,12 +56,13 @@ export async function exportBackupPayload(
       budgets,
       profiles,
       settings,
+      cards,
     },
   };
 }
 
 /**
- * Validate and atomically restore a v1, v2, or v3 backup payload into IndexedDB.
+ * Validate and atomically restore a v1, v2, v3, or v4 backup payload into IndexedDB.
  */
 export async function restoreFromBackup(
   rawPayload: unknown,
@@ -68,6 +73,7 @@ export async function restoreFromBackup(
   debts: number;
   budgets: number;
   profiles: number;
+  cards: number;
 }> {
   if (!rawPayload || typeof rawPayload !== "object") {
     throw new Error("Format file cadangan tidak valid.");
@@ -82,13 +88,15 @@ export async function restoreFromBackup(
       budgets?: Budget[];
       profiles?: UserProfile[];
       settings?: AppSetting[];
+      cards?: DigitalCard[];
     };
   };
 
   if (
     (payload.schemaVersion !== 1 &&
       payload.schemaVersion !== 2 &&
-      payload.schemaVersion !== 3) ||
+      payload.schemaVersion !== 3 &&
+      payload.schemaVersion !== 4) ||
     payload.appName !== "ARTHA" ||
     !payload.data
   ) {
@@ -102,6 +110,7 @@ export async function restoreFromBackup(
     budgets = [],
     profiles = [],
     settings,
+    cards = [],
   } = payload.data;
   if (
     !Array.isArray(pockets) ||
@@ -109,7 +118,8 @@ export async function restoreFromBackup(
     !Array.isArray(debts) ||
     !Array.isArray(budgets) ||
     !Array.isArray(profiles) ||
-    !Array.isArray(settings)
+    !Array.isArray(settings) ||
+    !Array.isArray(cards)
   ) {
     throw new Error("Struktur data cadangan tidak lengkap.");
   }
@@ -135,6 +145,7 @@ export async function restoreFromBackup(
       database.budgets,
       database.profiles,
       database.settings,
+      database.cards,
     ],
     async () => {
       await Promise.all([
@@ -144,6 +155,7 @@ export async function restoreFromBackup(
         database.budgets.clear(),
         database.profiles.clear(),
         database.settings.clear(),
+        database.cards.clear(),
       ]);
       if (normalizedPockets.length) await database.pockets.bulkAdd(normalizedPockets);
       if (transactions.length) await database.transactions.bulkAdd(transactions);
@@ -151,6 +163,7 @@ export async function restoreFromBackup(
       if (budgets.length) await database.budgets.bulkAdd(budgets);
       if (profiles.length) await database.profiles.bulkAdd(profiles);
       if (settings.length) await database.settings.bulkAdd(settings);
+      if (cards.length) await database.cards.bulkAdd(cards);
       // Unlock active session upon intentional restore
       await database.settings.put({ key: "sessionUnlocked", value: "true" });
       await database.settings.put({ key: "onboardingSeen", value: "true" });
@@ -163,6 +176,7 @@ export async function restoreFromBackup(
     debts: debts.length,
     budgets: budgets.length,
     profiles: profiles.length,
+    cards: cards.length,
   };
 }
 

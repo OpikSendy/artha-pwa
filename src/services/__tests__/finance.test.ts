@@ -262,14 +262,14 @@ describe("ARTHA Finance Service v1.1", () => {
       testDb
     );
 
-    const backupV3 = await exportBackupPayload(testDb);
-    expect(backupV3.schemaVersion).toBe(3);
+    const backupV4 = await exportBackupPayload(testDb);
+    expect(backupV4.schemaVersion).toBe(4);
 
     const csv = await exportTransactionsCsv(testDb);
     expect(csv).toContain("Proyek");
 
     const restoredV2Db = new ArthaLocalDB(`artha_restore_v2_${crypto.randomUUID()}`);
-    const countsV2 = await restoreFromBackup(backupV3, restoredV2Db);
+    const countsV2 = await restoreFromBackup(backupV4, restoredV2Db);
     expect(countsV2.pockets).toBe(3);
     expect((await restoredV2Db.pockets.get("pocket-operasional"))?.balance).toBe(3_000_000);
 

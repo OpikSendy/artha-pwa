@@ -124,11 +124,11 @@ Dokumen ini menjadi panduan eksekusi bertahap (*milestone-by-milestone*) untuk m
 ## Fase v1.4.0 — Koleksi Kartu Digital, Sistem Tier Kayu & Max Date Today
 
 ### Milestone 9A — Dexie v4, Card Service, Backup v4 & Max Date Guard
-- [ ] Upgrade skema `src/db/dexie.ts` ke `version(4)` (tabel `cards` + indeks `cardId` pada `transactions`).
-- [ ] Implementasi `assertNotFutureDate` pada `src/services/finance.service.ts` untuk `INCOME`, `EXPENSE`, dan `TRANSFER`.
-- [ ] Buat `src/services/card.service.ts` (`getTierProgress` dengan ambang `0 → 20 Jt → 100 Jt → 1 Miliar`, `ensureDefaultCard`, `createDigitalCard`, `toggleFreezeCard`, `updateCardMonthlyLimit`, `requestPhysicalCardSimulation`).
-- [ ] Upgrade `src/services/backup.service.ts` ke `schemaVersion: 4` (tetap *backward-compatible* v1/v2/v3).
-- [ ] Tambahkan unit test `src/services/__tests__/card.test.ts` & uji `Max Today` guard (`bun test`).
+- [x] Upgrade skema `src/db/dexie.ts` ke `version(4)` (tabel `cards` + indeks `cardId` pada `transactions`).
+- [x] Implementasi `assertNotFutureDate` pada `src/services/finance.service.ts` untuk `INCOME`, `EXPENSE`, dan `TRANSFER`.
+- [x] Buat `src/services/card.service.ts` (`getTierProgress` dengan ambang `0 → 20 Jt → 100 Jt → 1 Miliar`, `ensureDefaultCard`, `createDigitalCard`, `toggleFreezeCard`, `updateCardMonthlyLimit`, `requestPhysicalCardSimulation`).
+- [x] Upgrade `src/services/backup.service.ts` ke `schemaVersion: 4` (tetap *backward-compatible* v1/v2/v3).
+- [x] Tambahkan unit test `src/services/__tests__/card.test.ts` & uji `Max Today` guard (`bun test`).
 
 ### Milestone 9B — Fix Input Tanggal UI (`Max Today` + 1 Ikon) & Komponen Visual Kartu Kayu
 - [ ] Pasang `max={todayKey}` pada `<input type="date">` di `TransactionFormSheet.tsx` dan `TransferFlowSheet.tsx` serta rapikan CSS agar hanya tampil **1 ikon kalender** bersih.

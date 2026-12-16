@@ -20,6 +20,8 @@ export const arthaKeys = {
   report: (yearMonth: string) => ["artha", "report", yearMonth] as const,
   authState: ["artha", "authState"] as const,
   settings: ["artha", "settings"] as const,
+  cards: ["artha", "cards"] as const,
+  tierProgress: ["artha", "tierProgress"] as const,
 };
 
 export function invalidateArthaQueries() {

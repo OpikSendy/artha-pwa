@@ -4,9 +4,10 @@ import {
   type Pocket,
   type PocketKind,
   type Transaction,
+  type TransactionType,
 } from "../db/dexie";
 import { formatRupiah } from "../utils/currency";
-import { toYearMonth } from "../utils/date";
+import { toDateKey, toYearMonth } from "../utils/date";
 
 export interface RecordTransactionInput {
   type: "INCOME" | "EXPENSE" | "TRANSFER" | "OPENING_BALANCE";
@@ -15,6 +16,7 @@ export interface RecordTransactionInput {
   note?: string;
   pocketId: string;
   targetPocketId?: string | null;
+  cardId?: string | null;
   occurredAt: string;
 }
 
@@ -51,6 +53,52 @@ function assertPositiveInteger(amount: number, field = "amount"): number {
     throw new Error(`${field} harus berupa bilangan bulat positif.`);
   }
   return amount;
+}
+
+export function assertNotFutureDate(
+  occurredAt: string,
+  now: Date = new Date()
+): void {
+  const txDay = toDateKey(occurredAt);
+  const today = toDateKey(now);
+  if (txDay > today) {
+    throw new Error("Tanggal transaksi tidak boleh melebihi hari ini.");
+  }
+}
+
+async function assertCardCanTransact(
+  database: ArthaLocalDB,
+  cardId: string | null | undefined,
+  type: TransactionType,
+  amount: number,
+  yearMonth: string,
+  excludeTxId?: string
+): Promise<void> {
+  if (!cardId) return;
+  const card = await database.cards.get(cardId);
+  if (!card) {
+    throw new Error("Kartu digital tidak ditemukan.");
+  }
+  if (card.status === "FROZEN") {
+    throw new Error(
+      `Kartu ${card.name} sedang dibekukan. Buka bekukan terlebih dahulu.`
+    );
+  }
+  if (type === "EXPENSE" && card.monthlyLimit !== null && card.monthlyLimit > 0) {
+    const cardTxs = await database.transactions.where("cardId").equals(cardId).toArray();
+    const spentThisMonth = cardTxs.reduce((sum, tx) => {
+      if (tx.id === excludeTxId) return sum;
+      if (tx.type === "EXPENSE" && tx.yearMonth === yearMonth) {
+        return sum + tx.amount;
+      }
+      return sum;
+    }, 0);
+    if (spentThisMonth + amount > card.monthlyLimit) {
+      throw new Error(
+        `Transaksi melebihi limit bulanan kartu ${card.name} (${formatRupiah(card.monthlyLimit)}).`
+      );
+    }
+  }
 }
 
 export async function applyPocketDelta(
@@ -117,6 +165,14 @@ export async function recordTransaction(
 ): Promise<{ transaction: Transaction; updatedPockets: Pocket[] }> {
   const amount = assertPositiveInteger(input.amount, "Nominal");
 
+  if (
+    input.type === "INCOME" ||
+    input.type === "EXPENSE" ||
+    input.type === "TRANSFER"
+  ) {
+    assertNotFutureDate(input.occurredAt);
+  }
+
   if (input.type === "TRANSFER") {
     if (!input.targetPocketId) {
       throw new Error("Kantong tujuan wajib dipilih untuk pindah kantong.");
@@ -145,6 +201,7 @@ export async function recordTransaction(
     pocketId: input.pocketId,
     targetPocketId: input.type === "TRANSFER" ? (input.targetPocketId ?? null) : null,
     debtId: null,
+    cardId: input.cardId ?? null,
     occurredAt: input.occurredAt,
     yearMonth: toYearMonth(input.occurredAt, cycleStartDay),
     createdAt: now,
@@ -152,10 +209,21 @@ export async function recordTransaction(
 
   let updatedPockets: Pocket[] = [];
 
-  await database.transaction("rw", [database.pockets, database.transactions], async () => {
-    updatedPockets = await applyTransactionEffect(database, txRecord, 1);
-    await database.transactions.add(txRecord);
-  });
+  await database.transaction(
+    "rw",
+    [database.pockets, database.transactions, database.cards],
+    async () => {
+      await assertCardCanTransact(
+        database,
+        txRecord.cardId,
+        txRecord.type,
+        txRecord.amount,
+        txRecord.yearMonth
+      );
+      updatedPockets = await applyTransactionEffect(database, txRecord, 1);
+      await database.transactions.add(txRecord);
+    }
+  );
 
   return { transaction: txRecord, updatedPockets };
 }
@@ -170,6 +238,14 @@ export async function updateTransaction(
   database: ArthaLocalDB = db
 ): Promise<{ transaction: Transaction; updatedPockets: Pocket[] }> {
   const amount = assertPositiveInteger(input.amount, "Nominal");
+
+  if (
+    input.type === "INCOME" ||
+    input.type === "EXPENSE" ||
+    input.type === "TRANSFER"
+  ) {
+    assertNotFutureDate(input.occurredAt);
+  }
 
   if (input.type === "TRANSFER") {
     if (!input.targetPocketId) {
@@ -186,34 +262,52 @@ export async function updateTransaction(
   let updatedTx!: Transaction;
   let updatedPockets: Pocket[] = [];
 
-  await database.transaction("rw", [database.pockets, database.transactions], async () => {
-    const existing = await database.transactions.get(transactionId);
-    if (!existing) {
-      throw new Error("Transaksi tidak ditemukan.");
+  await database.transaction(
+    "rw",
+    [database.pockets, database.transactions, database.cards],
+    async () => {
+      const existing = await database.transactions.get(transactionId);
+      if (!existing) {
+        throw new Error("Transaksi tidak ditemukan.");
+      }
+      if (existing.type === "DEBT_PAYMENT" || existing.type === "DEBT_ORIGIN") {
+        throw new Error("Transaksi utang/piutang tidak dapat diubah langsung.");
+      }
+
+      const resolvedCardId =
+        input.cardId !== undefined ? input.cardId : (existing.cardId ?? null);
+      const nextYearMonth = toYearMonth(input.occurredAt, cycleStartDay);
+
+      await assertCardCanTransact(
+        database,
+        resolvedCardId,
+        input.type,
+        amount,
+        nextYearMonth,
+        existing.id
+      );
+
+      await applyTransactionEffect(database, existing, -1);
+
+      updatedTx = {
+        ...existing,
+        type: input.type,
+        amount,
+        category:
+          input.category.trim() ||
+          (input.type === "TRANSFER" ? "Pindah Kantong" : "Umum"),
+        note: (input.note ?? "").trim(),
+        pocketId: input.pocketId,
+        targetPocketId: input.type === "TRANSFER" ? (input.targetPocketId ?? null) : null,
+        cardId: resolvedCardId,
+        occurredAt: input.occurredAt,
+        yearMonth: nextYearMonth,
+      };
+
+      updatedPockets = await applyTransactionEffect(database, updatedTx, 1);
+      await database.transactions.put(updatedTx);
     }
-    if (existing.type === "DEBT_PAYMENT" || existing.type === "DEBT_ORIGIN") {
-      throw new Error("Transaksi utang/piutang tidak dapat diubah langsung.");
-    }
-
-    await applyTransactionEffect(database, existing, -1);
-
-    updatedTx = {
-      ...existing,
-      type: input.type,
-      amount,
-      category:
-        input.category.trim() ||
-        (input.type === "TRANSFER" ? "Pindah Kantong" : "Umum"),
-      note: (input.note ?? "").trim(),
-      pocketId: input.pocketId,
-      targetPocketId: input.type === "TRANSFER" ? (input.targetPocketId ?? null) : null,
-      occurredAt: input.occurredAt,
-      yearMonth: toYearMonth(input.occurredAt, cycleStartDay),
-    };
-
-    updatedPockets = await applyTransactionEffect(database, updatedTx, 1);
-    await database.transactions.put(updatedTx);
-  });
+  );
 
   return { transaction: updatedTx, updatedPockets };
 }

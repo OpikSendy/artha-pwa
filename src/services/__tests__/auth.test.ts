@@ -102,12 +102,12 @@ describe("ARTHA Local Auth & Crypto Service (v1.2)", () => {
     expect(googleProfile.authProvider).toBe("GOOGLE");
     expect((await getAuthState(testDb)).sessionUnlocked).toBe(true);
 
-    const backupV3 = await exportBackupPayload(testDb);
-    expect(backupV3.schemaVersion).toBe(3);
-    expect(backupV3.data.profiles).toHaveLength(1);
+    const backupV4 = await exportBackupPayload(testDb);
+    expect(backupV4.schemaVersion).toBe(4);
+    expect(backupV4.data.profiles).toHaveLength(1);
 
-    const restoredDb = new ArthaLocalDB(`artha_restore_v3_${crypto.randomUUID()}`);
-    const counts = await restoreFromBackup(backupV3, restoredDb);
+    const restoredDb = new ArthaLocalDB(`artha_restore_v4_${crypto.randomUUID()}`);
+    const counts = await restoreFromBackup(backupV4, restoredDb);
     expect(counts.profiles).toBe(1);
     expect((await getAuthState(restoredDb)).profile?.fullName).toBe("Satjan Lingga");
   });
