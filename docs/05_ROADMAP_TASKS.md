@@ -135,10 +135,10 @@ Dokumen ini menjadi panduan eksekusi bertahap (*milestone-by-milestone*) untuk m
 - [x] Bangun `src/components/cards/ArthaCardVisual.tsx` (rasio `1.586/1`, 4 tekstur kayu CSS `MAPLE`, `TEAK`, `WALNUT`, `EBONY`, chip EMV perak/emas, NFC wave, emblem ARTHA, nama dari `UserProfile.fullName`, mode detail terbuka/masker, dan overlay `FROZEN`).
 
 ### Milestone 9C — 4 Layar Modul `/kartu/`, Integrasi SubNav Tabungan & Verifikasi E2E
-- [ ] Bangun `src/components/views/KartuView.tsx` yang mencakup 4 layar/mode:
+- [x] Bangun `src/components/views/KartuView.tsx` yang mencakup 4 layar/mode:
   1. **Kartu Saya**: Carousel kartu aktif + 4 aksi cepat (*Detail*, *Limit*, *Bekukan*, *Cetak Fisik*) + daftar *Kartu Aktif*.
   2. **Tingkatan ARTHA**: Banner *Tier Saat Ini* + progress bar menuju tier berikutnya + daftar status 4 tier.
   3. **Buat Kartu Baru**: *Live card preview* + pemilih 4 bahan kayu (dengan gembok tier) + input nama, limit bulanan, & sumber dana (`pockets`).
   4. **Pratinjau / Simulasi Kartu Fisik**: Visual kartu miring + status simulasi lokal PWA + unduh gambar kartu PNG.
-- [ ] Tambahkan route statis `src/app/kartu/page.tsx`, integrasikan di `AppShell.tsx`, Sub-Navigasi 3-tab pilar `Tabungan` (`Kantong Tabungan · Dompet & E-Wallet · Kartu Saya`), dan pintasan di `HomeView.tsx`.
-- [ ] Jalankan `bun test`, `bun run build`, verifikasi Playwright `375×812` (`0 console errors`) + tangkap bukti screenshot (`SS`).
+- [x] Tambahkan route statis `src/app/kartu/page.tsx`, integrasikan di `AppShell.tsx`, Sub-Navigasi 3-tab pilar `Tabungan` (`Kantong Tabungan · Dompet & E-Wallet · Kartu Saya`), dan pintasan di `HomeView.tsx`.
+- [x] Jalankan `bun test`, `bun run build`, verifikasi Playwright `375×812` (`0 console errors`) + tangkap bukti screenshot (`SS`).

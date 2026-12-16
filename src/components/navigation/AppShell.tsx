@@ -25,6 +25,7 @@ import { HomeView } from "@/components/views/HomeView";
 import { BulananView } from "@/components/views/BulananView";
 import { KantongView } from "@/components/views/KantongView";
 import { DompetView } from "@/components/views/DompetView";
+import { KartuView } from "@/components/views/KartuView";
 import { RiwayatView } from "@/components/views/RiwayatView";
 import { PengaturanView } from "@/components/views/PengaturanView";
 import { AnggaranView } from "@/components/views/AnggaranView";
@@ -195,6 +196,8 @@ export function AppShell({ children }: { children: ReactNode }) {
         return <KantongView />;
       case "/dompet":
         return <DompetView />;
+      case "/kartu":
+        return <KartuView />;
       case "/anggaran":
         return <AnggaranView />;
       case "/tagihan":
@@ -272,7 +275,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                 type="button"
                 data-testid="nav-tabungan"
                 onClick={() => navigateArtha("/kantong/")}
-                className={navClass(isGroupActive(["/kantong", "/dompet"]))}
+                className={navClass(isGroupActive(["/kantong", "/dompet", "/kartu"]))}
               >
                 <IconNavTabungan size={20} active={isGroupActive(["/kantong", "/dompet"])} />
                 <span className="text-[11px]">Tabungan</span>

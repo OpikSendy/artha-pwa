@@ -11,6 +11,7 @@ import { navigateArtha } from "@/lib/navigation";
 import { formatRupiah } from "@/utils/currency";
 import { BottomSheet } from "@/components/ui/BottomSheet";
 import { openArthaContextSheet } from "@/components/navigation/AppShell";
+import { TabunganSubNav } from "@/components/navigation/TabunganSubNav";
 
 const WALLET_PRESETS = ["ShopeePay", "GoPay", "OVO", "DANA", "Bank BCA", "Mandiri"];
 
@@ -55,33 +56,11 @@ export function DompetView() {
 
   return (
     <div className="space-y-5 pt-2">
-      <div
-        data-testid="tabungan-context-strip"
-        className="flex flex-wrap items-center justify-between gap-1.5 rounded-xl border border-[#E2D7C5] bg-[#FFFDF9] px-3.5 py-2.5 text-[11px]"
-      >
-        <span className="font-bold text-[#1F1915] tabular-nums">
-          Total Uang: {formatRupiah(totalAllMoney)}
-        </span>
-        <span className="font-medium text-[#574C43] tabular-nums">
-          Dompet {formatRupiah(totalWalletBalance)} · Tabungan {formatRupiah(totalSavingsBalance)}
-        </span>
-      </div>
-
-      <div className="grid grid-cols-2 gap-1 rounded-full border border-[#E2D7C5] bg-[#EFE8DC] p-1">
-        <button
-          type="button"
-          onClick={() => navigateArtha("/kantong/")}
-          className="min-h-11 rounded-full text-xs font-bold text-[#574C43]"
-        >
-          Kantong Tabungan
-        </button>
-        <button
-          type="button"
-          className="min-h-11 rounded-full bg-[#3B2516] text-xs font-bold text-[#FFFDF9]"
-        >
-          Dompet &amp; E-Wallet
-        </button>
-      </div>
+      <TabunganSubNav
+        activeTab="dompet"
+        walletBalance={totalWalletBalance}
+        savingsBalance={totalSavingsBalance}
+      />
 
       <header className="space-y-1">
         <h1 className="text-[22px] font-bold tracking-[-0.02em] text-[#1F1915]">

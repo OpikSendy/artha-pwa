@@ -265,14 +265,25 @@ export function HomeView() {
             <h2 className="text-sm font-bold tracking-[-0.01em] text-[#1F1915]">
               Sebaran Uang Saat Ini
             </h2>
-            <button
-              type="button"
-              onClick={() => navigateArtha("/dompet/")}
-              className="inline-flex min-h-11 items-center gap-0.5 text-xs font-semibold text-[#8C6223]"
-            >
-              Atur Dompet
-              <ChevronRight className="size-3.5" strokeWidth={2} aria-hidden="true" />
-            </button>
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                data-testid="home-kartu-shortcut"
+                onClick={() => navigateArtha("/kartu/")}
+                className="inline-flex min-h-11 items-center gap-0.5 text-xs font-semibold text-[#5A391E]"
+              >
+                Kartu Saya
+                <ChevronRight className="size-3.5" strokeWidth={2} aria-hidden="true" />
+              </button>
+              <button
+                type="button"
+                onClick={() => navigateArtha("/dompet/")}
+                className="inline-flex min-h-11 items-center gap-0.5 text-xs font-semibold text-[#8C6223]"
+              >
+                Atur Dompet
+                <ChevronRight className="size-3.5" strokeWidth={2} aria-hidden="true" />
+              </button>
+            </div>
           </div>
 
           <div className="divide-y divide-[#E2D7C5] rounded-2xl border border-[#E2D7C5] bg-[#FFFDF9]">
