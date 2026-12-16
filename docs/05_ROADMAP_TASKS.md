@@ -131,8 +131,8 @@ Dokumen ini menjadi panduan eksekusi bertahap (*milestone-by-milestone*) untuk m
 - [x] Tambahkan unit test `src/services/__tests__/card.test.ts` & uji `Max Today` guard (`bun test`).
 
 ### Milestone 9B — Fix Input Tanggal UI (`Max Today` + 1 Ikon) & Komponen Visual Kartu Kayu
-- [ ] Pasang `max={todayKey}` pada `<input type="date">` di `TransactionFormSheet.tsx` dan `TransferFlowSheet.tsx` serta rapikan CSS agar hanya tampil **1 ikon kalender** bersih.
-- [ ] Bangun `src/components/cards/ArthaCardVisual.tsx` (rasio `1.586/1`, 4 tekstur kayu CSS `MAPLE`, `TEAK`, `WALNUT`, `EBONY`, chip EMV perak/emas, NFC wave, emblem ARTHA, nama dari `UserProfile.fullName`, mode detail terbuka/masker, dan overlay `FROZEN`).
+- [x] Pasang `max={todayKey}` pada `<input type="date">` di `TransactionFormSheet.tsx` dan `TransferFlowSheet.tsx` serta rapikan CSS agar hanya tampil **1 ikon kalender** bersih.
+- [x] Bangun `src/components/cards/ArthaCardVisual.tsx` (rasio `1.586/1`, 4 tekstur kayu CSS `MAPLE`, `TEAK`, `WALNUT`, `EBONY`, chip EMV perak/emas, NFC wave, emblem ARTHA, nama dari `UserProfile.fullName`, mode detail terbuka/masker, dan overlay `FROZEN`).
 
 ### Milestone 9C — 4 Layar Modul `/kartu/`, Integrasi SubNav Tabungan & Verifikasi E2E
 - [ ] Bangun `src/components/views/KartuView.tsx` yang mencakup 4 layar/mode:

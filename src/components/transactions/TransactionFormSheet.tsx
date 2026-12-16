@@ -84,10 +84,11 @@ export function TransactionFormSheet({
     queryFn: () => db.pockets.orderBy("sortOrder").toArray(),
   });
 
+  const todayKey = toDateKey(new Date());
   const [amount, setAmount] = useState(0);
   const [pocketId, setPocketId] = useState("");
   const [category, setCategory] = useState("Makan");
-  const [dateStr, setDateStr] = useState(() => toDateKey(new Date()));
+  const [dateStr, setDateStr] = useState(() => todayKey);
   const [note, setNote] = useState("");
   const [errorMsg, setErrorMsg] = useState("");
   const [saving, setSaving] = useState(false);
@@ -373,10 +374,15 @@ export function TransactionFormSheet({
               <div className="relative flex items-center">
                 <input
                   id="tx-date-input"
+                  data-testid="tx-date-input"
                   type="date"
+                  max={todayKey}
                   value={dateStr}
-                  onChange={(e) => setDateStr(e.target.value)}
-                  className="min-h-11 w-full rounded-xl border border-[#E2D7C5] bg-[#FFFDF9] px-3 pr-10 text-base font-medium text-[#1F1915]"
+                  onChange={(e) => {
+                    const next = e.target.value;
+                    setDateStr(next > todayKey ? todayKey : next);
+                  }}
+                  className="artha-date-input min-h-11 w-full rounded-xl border border-[#E2D7C5] bg-[#FFFDF9] px-3 pr-10 text-base font-medium text-[#1F1915]"
                 />
                 <Calendar
                   className="pointer-events-none absolute right-3 size-4 text-[#75685C]"
